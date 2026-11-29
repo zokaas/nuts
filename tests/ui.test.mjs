@@ -156,7 +156,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 9); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 10); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -241,13 +241,13 @@ test("verikokeen kontrollimuistutus helmikuussa, poistuu kun arvot kirjattu", as
   assert.deepEqual(errors, []); await ctx.close();
 });
 
-test("askeltavoite 8000: uusi tapa, kuittautuu Intervals-askelista ja näyttää määrän", async () => {
-  const { page, errors, ctx } = await open({ logs: { "2026-11-30": { status: "note", type: "J", flags: [], note: "", steps: 9120 } } });
+test("askeltavoite 10 000: uusi tapa, kuittautuu Intervals-askelista ja näyttää määrän", async () => {
+  const { page, errors, ctx } = await open({ logs: { "2026-11-30": { status: "note", type: "J", flags: [], note: "", steps: 10400 } } });
   assert.ok(await page.evaluate(() => habits().some(h => h.id === "askel")));
   assert.ok(await page.evaluate(() => habDone("askel", todayIdx())));
-  assert.match(await page.textContent("#habits"), /8000 askelta/);
+  assert.match(await page.textContent("#habits"), /10 000 askelta/); assert.match(await page.textContent("#habits"), /Portaat aina/);
   await page.evaluate(() => { logs["2026-11-30"].steps = 5300; render(); });
-  assert.match(await page.textContent("#habits"), /5\s300 \/ 8\s000 askelta/);
+  assert.match(await page.textContent("#habits"), /5\s300 \/ 10\s000 askelta/);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -256,7 +256,7 @@ test("paino ja ruoka: lähtötiedot, vaiheistettu käyrä, punnitus kuittaa tava
   assert.match(await page.textContent("#bodyCard"), /Aseta lähtötiedot/);
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
   const t = await page.textContent("#bodyCard");
-  assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiinia noin 130 g/);
+  assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiinia noin 130 g/); assert.match(t, /Vettä tänään noin \d/);
   const k = await page.evaluate(() => [planKg(idxOfISO("2027-03-14")), planKg(idxOfISO("2027-07-23")), planRate(idxOfISO("2026-12-07")), planRate(idxOfISO("2027-03-29"))]);
   assert.ok(k[0] > 71 && k[0] < 73, k); assert.equal(k[1], 66); assert.ok(k[2] > k[3] * 1.8, "peruskaudella pudotus nopeampi kuin maratonjaksolla");
   assert.ok(await page.evaluate(() => habDone("punnitus", todayIdx())), "aloituspunnitus kuittaa maanantain punnituksen");

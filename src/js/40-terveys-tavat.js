@@ -10,18 +10,20 @@ const HABIT_V6=[
   {id:"kasvot",ic:"🧖‍♀️",name:"Kasvot illalla: mieto pesu + kosteusvoide",when:"ilta",sched:[{from:"2026-11-23",days:"all"}]},
   {id:"rullaus",ic:"🧽",name:"Rullaus 10 min",when:"ilta",sched:[{from:"2026-11-23",days:{1:{n:"pohkeet, reidet, pakarat"},3:{n:"pohkeet, reidet, pakarat"}}}]},
   {id:"jalat",ic:"🦶",name:"Jalkahoito",when:"päivä",sched:[{from:"2026-11-23",days:{6:{n:"kynnet lyhyiksi, kovettumat kevyesti raspilla"}}}]}];
-/* Askeltavoite (käyttäjän päätös 23.11.2026): vähintään 8000 askelta joka päivä. Kuittautuu itsestään, kun Intervals.icu tuo askeleet. */
-const STEP_GOAL=8000;
-const HABIT_V8=[{id:"askel",ic:"👣",name:"8000 askelta",when:"päivä",sched:[{from:"2026-11-23",days:"all"}]}];
+/* Askeltavoite (käyttäjän päätös 23.11.2026, nostettu 29.11.2026): vähintään 10 000 askelta joka päivä. Kuittautuu itsestään, kun Intervals.icu tuo askeleet. */
+const STEP_GOAL=10000;
+const HABIT_V8=[{id:"askel",ic:"👣",name:"10 000 askelta",when:"päivä",sched:[{from:"2026-11-23",days:"all"}]}];
 /* Viikkopunnitus maanantaiaamuna (päätös 29.11.2026). Kuittautuu, kun paino on kirjattu Paino ja ruoka -korttiin. */
 const HABIT_V9=[{id:"punnitus",ic:"⚖️",name:"Punnitus ennen aamupalaa",when:"aamu",sched:[{from:"2026-11-30",days:{0:{n:"kirjaa Paino ja ruoka -korttiin"}}}]}];
+/* Portaat aina hissin sijaan (päätös 29.11.2026). */
+const HABIT_V10=[{id:"portaat",ic:"🪜",name:"Portaat aina hissin sijaan",when:"päivä",sched:[{from:"2026-11-30",days:"all"}]}];
 const HABIT_DEFAULT=[
   {id:"hera",ic:"🌅",name:"Verenkierron herättely 5 min",when:"aamu",sched:[{from:"2026-11-23",days:"all"}]},
   {id:"pesu",ic:"🧴",name:"Hiustenpesu",when:"päivä",week:2,sched:[
     {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (vk 1–4)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
-  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9];
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=9; persist(); }
+  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10];
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=10; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -33,7 +35,8 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
     for(const k of Object.keys(logs)) if(k.slice(0,10)<F) delete logs[k];
     if(meta.sick&&meta.sick.from<F) meta.sick=null; meta.habMig=7; persist(); }
   if((meta.habMig||0)<8){ for(const h of HABIT_V8) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=8; persist(); }
-  if((meta.habMig||0)<9){ for(const h of HABIT_V9) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=9; persist(); } return meta.habits.filter(h=>!h.off); }
+  if((meta.habMig||0)<9){ for(const h of HABIT_V9) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=9; persist(); }
+  if((meta.habMig||0)<10){ const a=meta.habits.find(x=>x.id==="askel"); if(a) a.name="10 000 askelta"; for(const h of HABIT_V10) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=10; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;
@@ -53,7 +56,7 @@ function renderHabits(ti){ const el=$("habits"); if(!el) return; const i=selDay=
   const order={aamu:0,"päivä":1,ilta:2}; hs.sort((a,b)=>order[a.h.when]-order[b.h.when]);
   const need=hs.filter(x=>!x.on.opt&&!x.h.task).length, needDone=hs.filter(x=>!x.on.opt&&!x.h.task&&habDone(x.h.id,i)).length;
   el.innerHTML=`<div class="habhead"><div><div class="eyebrow">Tavat${fut?" · tulossa":""}</div><b class="habday${i!==ti?" past":""}">${dayLbl}</b></div>${need&&!fut?`<span class="habcount${needDone>=need?" ok":""}">${needDone>=need?"✓ ":""}${needDone}/${need}</span>`:""}</div>
-    ${(()=>{ const dn=hs.filter(x=>!fut&&!x.h.task&&habDone(x.h.id,i)); return dn.length?`<div class="habdone">${dn.map(({h})=>`<button class="hchip" data-hab="${h.id}" data-hi="${i}" aria-pressed="true" aria-label="${esc(h.name)} tehty, peru napauttamalla">✓ ${h.ic} ${esc(h.name.replace(/ \d.*$/,""))}</button>`).join("")}</div>`:""; })()}
+    ${(()=>{ const dn=hs.filter(x=>!fut&&!x.h.task&&habDone(x.h.id,i)); return dn.length?`<div class="habdone">${dn.map(({h})=>`<button class="hchip" data-hab="${h.id}" data-hi="${i}" aria-pressed="true" aria-label="${esc(h.name)} tehty, peru napauttamalla">✓ ${h.ic} ${esc((/^\d/.test(h.name)?h.name:h.name.replace(/ \d.*$/,"")))}</button>`).join("")}</div>`:""; })()}
     <ul class="hablist">${!fut?cycRow(i):""}${hs.filter(x=>fut||x.h.task||!habDone(x.h.id,i)).map(({h,on})=>{ const d=habDone(h.id,i); const st=habStreak(h,i); const bv=h.task&&(meta.blood||{})[h.id]; const sp=h.id==="askel"&&!fut&&stepsOn(i)?`${stepsOn(i).toLocaleString("fi-FI")} / ${STEP_GOAL.toLocaleString("fi-FI")} askelta`:""; const wk=fut?"":sp?sp:h.task?(d?(bv?`Ferritiini ${bv.ferr??"–"} · Hb ${bv.hb??"–"}`:"Tehty ✓"):"Tehtävä"):h.week?`${habWeek(h,i)}/${h.week} tällä viikolla`:(st>=2?`🔥 ${st} pv putkeen${habFlexNow(h,i)?" · 🛟 joustopäivä käytetty":""}`:"");
       return `<li><button class="hab${d?" done":""}${on.opt?" opt":""}${fut?" fut":""}${h.task?" task":""}" ${fut?"disabled":`data-hab="${h.id}" data-hi="${i}"`} aria-pressed="${d}"><span class="hk" aria-hidden="true">${d?"✓":""}</span><span class="hi" aria-hidden="true">${h.ic}</span><span class="ht"><b>${esc(h.name)}${on.opt?` <small>valinnainen</small>`:""}</b>${on.n&&!h.task?`<small>${esc(on.n)}</small>`:""}${wk?`<small class="hs">${wk}</small>`:""}</span></button>${!h.task&&!d&&!on.opt&&!fut&&on.sc.days!=="all"?(on.moved?`<button class="link bgo" data-hmvundo="${h.id}:${on.moved}">↺ Peru siirto</button>`:habMoveOpen===h.id+":"+i?`<div class="hmv">${habMoveTargets(h,i).map(k=>`<button class="btn small" data-hmv="${h.id}:${isoOfIdx(i)}:${isoOfIdx(k)}">${k===i+1?"Huomenna":DOW[dow(k)]+" "+new Date(START_UTC+k*864e5).getUTCDate()+"."}</button>`).join("")}<button class="btn small ghost" data-hmvopen="">Peruuta</button></div>`:`<button class="link bgo" data-hmvopen="${h.id}:${i}">→ Siirrä toiselle päivälle</button>`):""}${h.task&&d&&!fut?`<button class="link bgo" data-bgo="${h.id}">${(meta.blood||{})[h.id]?"Muokkaa arvoja":"＋ Kirjaa ferritiini ja hemoglobiini"}</button>`:""}</li>`; }).join("")}</ul>
     ${i!==ti?`<button class="link" data-seltoday>‹ Takaisin tähän päivään</button>`:yHas?`<button class="link" data-sel="${ti-1}">Unohtuiko eilen? Merkitse eilisen tavat</button>`:""}`; }

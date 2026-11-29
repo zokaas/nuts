@@ -27,7 +27,7 @@ function dayType(i){ const ss=sessionsOn(BASE,logs,ADAPT,i).filter(s=>s.code!=="
   return {kind:hard?"pitka":train?"treeni":"kevyt", mins, ss}; }
 const KCALMIN={run:0.13, walk:0.06, other:0.1}; // kcal / kg / min, karkea
 function trainKcal(dt,kg){ let k=0; for(const s of dt.ss){ const m=planMin(s.code,s.text); k+=m*kg*(RUN.has(s.code)||["P","X","R","YM"].includes(s.code)?KCALMIN.run:LIGHT.has(s.code)?KCALMIN.walk:KCALMIN.other); } return k; }
-/* Energia-arvio: Mifflin–St Jeor × 1,45 (8000 askelta päivässä) + treenit. Vaje päivätyypin ja vaiheen mukaan. */
+/* Energia-arvio: Mifflin–St Jeor × 1,45 (8000–10 000 askelta päivässä, varovainen arvio) + treenit. Vaje päivätyypin ja vaiheen mukaan. */
 function energyFor(i){ const B=meta.body||{}, kg=trendKg(i), age=(meta.hr&&meta.hr.age)||B.age||null; if(!B.h||!kg||!age) return null;
   const bmr=10*kg+6.25*B.h-5*age+(B.sex==="m"?5:-161), dt=dayType(i), keep=Math.round((bmr*1.45+trainKcal(dt,kg))/50)*50;
   const rate=planRate(i), atGoal=kg<=B.goal+0.3; const full=atGoal?0:Math.min(750,keep*0.25,rate*7700/7);
@@ -59,7 +59,11 @@ function bodyCardHTML(ti){ const B=meta.body||{};
     <h3 class="bdh">${P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
     <p class="tip">${P[1]}</p>
     ${E?`<p class="tip">Ylläpito tänään noin ${E.keep.toLocaleString("fi-FI")} kcal${E.def?`, vaje ${E.def} kcal`:", ei vajetta"}. Proteiinia noin ${E.protein} g (4 ateriaa × ${Math.round(E.protein/4/5)*5} g). Arvio on karkea: seuraa trendiä, älä yksittäistä päivää.</p>`:`<p class="tip">Lisää ikä (Muokkaa), niin saat päivän energia-arvion.</p>`}
+    <p class="tip">💧 ${waterTip(ti)}</p>
     <p class="tip">${IRON_TIP}</p>`; }
+/* Vesi: noin 33 ml/kg + 0,6 l jokaista treenituntia kohti. */
+function waterL(i){ const kg=trendKg(i)||70, mins=dayType(i).mins; return Math.round((kg*0.033+mins/60*0.6)*10)/10; }
+function waterTip(i){ const mins=dayType(i).mins; return `Vettä tänään noin ${n1(waterL(i))} l${mins?` (sisältää noin ${n1(Math.round(mins/60*0.6*10)/10)} l treenin takia)`:""}. Lasi vettä ennen jokaista ateriaa auttaa myös kylläisyyteen. Virtsan väri vaalean keltainen = riittää.`; }
 function renderBodyCard(ti){ const el=$("bodyCard"); if(!el) return; el.hidden=ti<FIRST-1||ti>NUTS+14; if(el.hidden) return; el.innerHTML=bodyCardHTML(ti); }
 
 function weightWarnings(ti){ if(!bodyReady()) return []; const out=[], r=actualRate(ti), kg=trendKg(ti), B=meta.body;
