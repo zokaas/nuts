@@ -74,11 +74,11 @@ test("ohjelma alkaa ma 30.11.: aiemmat päivät piilossa ja aiemmat kirjaukset t
   assert.deepEqual([...errors, ...b.errors], []); await b.ctx.close();
 });
 
-test("tarkistuspiste 1 (30 min yhtäjaksoista) on pe 4.12.", async () => {
+test("tarkistuspiste 1 (30 min yhtäjaksoista) on ti 8.12.", async () => {
   const { page, ctx } = await open({ hash: "kalenteri" });
   const plan = await page.evaluate(() => JSON.parse(document.getElementById("plan").textContent));
-  assert.equal(plan[17][0], "X"); assert.match(plan[17][2], /Tarkistuspiste 1/);
-  assert.equal(await page.evaluate(() => CPS.find(c => c.id === "c30").by), 17);
+  assert.equal(plan[21][0], "X"); assert.match(plan[21][2], /Tarkistuspiste 1/);
+  assert.equal(await page.evaluate(() => CPS.find(c => c.id === "c30").by), 21);
   await ctx.close();
 });
 
@@ -198,16 +198,16 @@ test("keston säännöt: lihaskunto ≥30 min, iskukuorma ≥45 min, peruskaudel
   await page.fill("#evMin", "30"); assert.doesNotMatch(await page.textContent("#evInfo"), /ei mieluiten juoksua/);
   await page.click("#evCancel");
   // 3) uinti korvaa kevyen 30 min lenkin (kerroin 1,15 → 35 min)
-  await page.evaluate(() => openEvent(16));
+  await page.evaluate(() => openEvent(29));
   await page.fill("#evName", "Uinti"); await page.click("[data-evk=sport]"); await page.click("[data-evsp=UI]"); await page.fill("#evMin", "20");
   assert.match(await page.textContent("#evInfo"), /siirtyy.*Vähintään 35 min uinti korvaisi lenkin/);
   await page.fill("#evMin", "40");
   assert.match(await page.textContent("#evInfo"), /Kevyt lenkki hoituu lajilla/);
   await page.click("#evSave"); await page.waitForTimeout(200);
   assert.equal(await page.evaluate(() => document.getElementById("peSuggest").hidden), true);
-  assert.equal(await page.evaluate(() => rawAt(16)[0]), "UI");
+  assert.equal(await page.evaluate(() => rawAt(29)[0]), "UI");
   // avaintreeniä (testi) laji ei korvaa
-  await page.evaluate(() => openEvent(17));
+  await page.evaluate(() => openEvent(21));
   await page.fill("#evName", "Uinti"); await page.click("[data-evk=sport]"); await page.click("[data-evsp=UI]"); await page.fill("#evMin", "90");
   assert.doesNotMatch(await page.textContent("#evInfo"), /hoituu lajilla/);
   assert.deepEqual(errors, []); await ctx.close();
@@ -229,7 +229,7 @@ test("kokonaiskuorma: muut lajit nostavat varoituksen, vaikka juoksu-km eivät n
 test("viikkonäkymässä 4 h liikuntatavoite: kirjatut minuutit ja ohjelman arvio", async () => {
   const { page, errors, ctx } = await open({ logs: { "2026-11-30": { status: "done", type: "J", min: 40 }, "2026-11-30~x": { status: "done", type: "KA", min: 50 } } });
   const t = await page.textContent("#week .kmbar.mv");
-  assert.match(t, /Liikunta\s*1 h 30 min\s*\/ 4 h/); assert.match(t, /ohjelmassa ~4 h 9 min/); assert.doesNotMatch(t, /puuttuu/);
+  assert.match(t, /Liikunta\s*1 h 30 min\s*\/ 4 h/); assert.match(t, /ohjelmassa ~4 h 12 min/); assert.doesNotMatch(t, /puuttuu/);
   assert.deepEqual(errors, []); await ctx.close();
 });
 

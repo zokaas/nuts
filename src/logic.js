@@ -1,6 +1,6 @@
 /* ===== Ohjelmalogiikka: mukautuva ohjelma, varoitukset, analyysi ===== */
 const START_UTC = Date.UTC(2026, 10, 17); // ti 17.11.2026 = indeksi 0
-const TARGET = [0,5,12,20,22,23,27,9,13,12,31,25,36,40,45,33,53,57,61,46,34,56,5,28,44,54,61,40,65,70,44,55,50,43,25,10];
+const TARGET = [0,5,8,20,22,23,27,9,13,12,31,25,36,40,45,33,53,57,61,46,34,56,5,28,44,54,61,40,65,70,44,55,50,43,25,10];
 const RUN = new Set(["J","JL","P","X","R"]);
 const KEY = new Set(["P","X","R"]);
 /* Kevyt lisäliikunta (kävely, jooga): kerryttää viikon 4 h, mutta kirjaamatta jäänyt ei ole "väliin jäänyt treeni". */
