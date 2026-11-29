@@ -1,7 +1,7 @@
 /* ---------- näkymät ---------- */
 function route(){ const h=(location.hash||"").slice(1); if(h==="kisa") return "opas"; return ["historia","kalenteri","analyysi","opas","merkit","asetukset","ohje"].includes(h)?h:"tanaan"; }
 function render(){
-  const ti=todayIdx(), t=T0(); if(viewWeek===null) viewWeek=weekOf(t);
+  const ti=todayIdx(), t=T0(); if(viewWeek===null) viewWeek=Math.max(FIRST_W,weekOf(t));
   sickSync(ti); BASE = buildBase(); ADAPT = buildAdapt(BASE, logs, adjOff, ti);
   const r=route(); document.body.dataset.route=r; $("pageTitle").textContent=TITLES[r]||""; document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==r);
   document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+r?"page":"false"));
@@ -115,7 +115,7 @@ async function loadRaceWx(R, ridx){ const day=isoOfIdx(ridx); const ck="pallas.r
 function renderToday(t,ti){ const d=selDay==null?t:selDay; const w=weekOf(d);
   const label = d!==t ? fmt(d) : ti<0?"Ohjelma alkaa":ti>t?"Viimeinen päivä":`Tänään · ${fmt(d)}`;
   $("today").closest(".hero").classList.toggle("other", d!==t);
-  $("today").innerHTML=`<div class="herohead"><div class="eyebrow">${label} · vk ${wkNo(w)} · ${PHASE(w)}</div>${d!==t?`<button class="link" data-seltoday>‹ Tänään</button>`:""}</div>`+sessionsOn(BASE,logs,ADAPT,d).map((s,k)=>sessionBlock(s,k===0,ti)).join("")+extrasOn(d).map(extraBlock).join(""); }
+  $("today").innerHTML=`<div class="herohead"><div class="eyebrow">${label}${wkNo(w)>=1?` · vk ${wkNo(w)}`:""} · ${PHASE(w)}</div>${d!==t?`<button class="link" data-seltoday>‹ Tänään</button>`:""}</div>`+sessionsOn(BASE,logs,ADAPT,d).map((s,k)=>sessionBlock(s,k===0,ti)).join("")+extrasOn(d).map(extraBlock).join(""); }
 let keepSel=false;
 function quickDone(key){ const s=sessionByKey(key), l=logs[key]||{}; logs[key]={...l,status:"done",type:s.code,km:l.km??null,min:l.min??null,flags:l.flags||[],note:l.note||"",quick:true,updatedAt:new Date().toISOString()}; persist(); render(); celebrate(); toast(stravaConnected()?"Tehty ✓ Strava täydentää km:t.":"Tehty ✓",{l:"Peru",fn:()=>undone(key)}); }
 function undone(key){ const l=logs[key]; if(!l) return; const keep=flagsOf(l).length||l.rhr!=null||l.sleepH!=null||l.note; if(l.stravaId){ toast("Stravasta tullutta treeniä ei voi perua tästä. Avaa treeni ja tyhjennä."); return; } if(keep){ logs[key]={flags:l.flags||[],rhr:l.rhr??null,sleepH:l.sleepH??null,note:l.note||"",feel:null,status:"note",type:l.type,updatedAt:new Date().toISOString()}; } else delete logs[key]; persist(); render(); }
@@ -130,7 +130,7 @@ document.addEventListener("click",e=>{
   const sd=e.target.closest("[data-sel]"); if(sd&&lpFired){ lpFired=false; return; }
   if(sd&&moveFrom!=null){ const j=+sd.dataset.sel; if(j===moveFrom){ moveFrom=null; render(); toast("Siirto peruttu."); } else if(canSwap(j)) doSwap(moveFrom,j); else toast("Tähän päivään ei voi siirtää."); return; }
   if(sd){ const i=+sd.dataset.sel; selDay = i===T0()?null:i; render(); const h=document.querySelector(".hero"); if(h&&h.getBoundingClientRect().top<0) h.scrollIntoView({behavior:"smooth",block:"start"}); return; }
-  if(e.target.closest("[data-seltoday]")){ selDay=null; viewWeek=weekOf(T0()); render(); }
+  if(e.target.closest("[data-seltoday]")){ selDay=null; viewWeek=Math.max(FIRST_W,weekOf(T0())); render(); }
 });
 function renderTrail(st){
   const frac=Math.min(1,st.done/TOTAL_SESSIONS), d="M14,118 C52,112 60,70 96,74 S140,112 170,96 S206,40 236,48 S268,96 296,86 S334,30 366,26";
