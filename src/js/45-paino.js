@@ -1,8 +1,8 @@
 /* Paino ja ruoka (käyttäjän päätös 29.11.2026): tavoite laihtua haasteen aikana, Nutsiin mennessä.
    Kaikki henkilötiedot (pituus, paino, tavoite) ovat vain laitteella meta.body:ssa ja käyttäjän omassa pilvivarmuuskopiossa,
    eivät koskaan repossa. Koodi on yleinen.
-   Tavoitekäyrä on vaiheistettu: pudotus painottuu peruskauteen, kovilla jaksoilla vaje pienenee ja kisan alla ylläpito. */
-const PHASE_LOSS={Pohja:1,Rakennus:1,Maratonjakso:0.5,Palautuminen:0.3,Kisaspesifi:0.75,Kevennys:0.15};
+   Tavoitekäyrä on vaiheistettu (29.11.2026: alku painotettu, Pohja 1,25 = noin 0,7 kg/vk): pudotus painottuu peruskauteen, kovilla jaksoilla vaje pienenee ja kisan alla ylläpito. */
+const PHASE_LOSS={Pohja:1.25,Rakennus:1,Maratonjakso:0.5,Palautuminen:0.3,Kisaspesifi:0.75,Kevennys:0.15};
 const MAX_RATE=0.7;          // kg/vk: tätä nopeampi lasku varoittaa (myös 1 % painosta)
 let bodyEdit=false;
 function body(){ meta.body=meta.body||{}; meta.body.w=meta.body.w||{}; return meta.body; }
