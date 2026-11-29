@@ -13,13 +13,15 @@ const HABIT_V6=[
 /* Askeltavoite (käyttäjän päätös 23.11.2026): vähintään 8000 askelta joka päivä. Kuittautuu itsestään, kun Intervals.icu tuo askeleet. */
 const STEP_GOAL=8000;
 const HABIT_V8=[{id:"askel",ic:"👣",name:"8000 askelta",when:"päivä",sched:[{from:"2026-11-23",days:"all"}]}];
+/* Viikkopunnitus maanantaiaamuna (päätös 29.11.2026). Kuittautuu, kun paino on kirjattu Paino ja ruoka -korttiin. */
+const HABIT_V9=[{id:"punnitus",ic:"⚖️",name:"Punnitus ennen aamupalaa",when:"aamu",sched:[{from:"2026-11-30",days:{0:{n:"kirjaa Paino ja ruoka -korttiin"}}}]}];
 const HABIT_DEFAULT=[
   {id:"hera",ic:"🌅",name:"Verenkierron herättely 5 min",when:"aamu",sched:[{from:"2026-11-23",days:"all"}]},
   {id:"pesu",ic:"🧴",name:"Hiustenpesu",when:"päivä",week:2,sched:[
     {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (vk 1–4)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
-  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8];
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=8; persist(); }
+  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9];
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=9; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -30,13 +32,14 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
     for(const h of meta.habits){ const sc=h.sched&&h.sched[0]; if(!h.task&&sc&&sc.from&&sc.from<F) sc.from=F; }
     for(const k of Object.keys(logs)) if(k.slice(0,10)<F) delete logs[k];
     if(meta.sick&&meta.sick.from<F) meta.sick=null; meta.habMig=7; persist(); }
-  if((meta.habMig||0)<8){ for(const h of HABIT_V8) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=8; persist(); } return meta.habits.filter(h=>!h.off); }
+  if((meta.habMig||0)<8){ for(const h of HABIT_V8) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=8; persist(); }
+  if((meta.habMig||0)<9){ for(const h of HABIT_V9) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=9; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;
   if(h.task){ const H=meta.hab||{}; for(const k in H){ if(k>=sc.from&&k<d&&H[k][h.id]) return null; } return {n:h.note||"",opt:false,task:true,sc}; } if(sc.days==="all") return {n:"",opt:false,sc}; const x=sc.days[w]; return x?{...x,sc}:null; }
 function habIcons(i,max=1){ if(!meta.habits) return ""; return meta.habits.filter(h=>!h.off&&!h.task).map(h=>({h,on:habitOn(h,i)})).filter(x=>x.on&&x.on.sc.days!=="all").map(x=>`<span class="hic${x.on.opt?" opt":""}${habDone(x.h.id,i)?" done":""}" title="${esc(x.h.name)}">${x.h.ic}</span>`).slice(0,max).join(""); }
-function habDone(id,i){ const r=(meta.hab||{})[isoOfIdx(i)]; if(id==="askel"&&stepsOn(i)>=STEP_GOAL) return true; return !!(r&&r[id]); }
+function habDone(id,i){ const r=(meta.hab||{})[isoOfIdx(i)]; if(id==="askel"&&stepsOn(i)>=STEP_GOAL) return true; if(id==="punnitus"&&meta.body&&meta.body.w&&meta.body.w[isoOfIdx(i)]) return true; return !!(r&&r[id]); }
 function stepsOn(i){ const l=logs[isoOfIdx(i)]; return l&&typeof l.steps==="number"?l.steps:0; }
 function habEvents(h,from,to){ const ev=[]; for(let k=from;k<=to;k++){ const on=habitOn(h,k); if(!on||on.opt) continue; if(!habDone(h.id,k)&&flagsOf(logs[isoOfIdx(k)]).includes("sick")) continue; const d=habDone(h.id,k); if(!d&&k===to) continue; ev.push({w:weekOf(k),ok:d}); } return ev; }
 function habFirst(h){ return idxOfISO(((h.sched||[])[0]||{}).from||isoOfIdx(0)); }
@@ -71,7 +74,7 @@ $("habAdd").onclick=()=>{ const name=$("habName").value.trim().slice(0,50); if(!
   meta.habits.push({id:"h"+Date.now().toString(36),ic:$("habIc").value.trim()||"✅",name,when:$("habWhen").value,sched:[{from:isoOfIdx(Math.max(0,todayIdx())),days:sc}]});
   persist(); $("habName").value=""; $("habIc").value=""; document.querySelectorAll("#habDays button").forEach(b=>b.setAttribute("aria-pressed","false")); renderHabitSettings(); toast(`Lisätty: ${name}`); };
 $("habDays").onclick=e=>{ const b=e.target.closest("[data-hd]"); if(b) b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true")); };
-function restoreExtras(d){ if(d.habits&&!meta.habits) meta.habits=d.habits; if(d.hab){ meta.hab=meta.hab||{}; for(const k in d.hab) meta.hab[k]={...d.hab[k],...(meta.hab[k]||{})}; } if(d.bGoal&&!meta.bGoal) meta.bGoal=d.bGoal; if(d.rck&&!meta.rck) meta.rck=d.rck; if(d.blood) meta.blood={...d.blood,...(meta.blood||{})}; if(d.habMove&&!meta.habMove) meta.habMove=d.habMove; if(d.cycle&&!meta.cycle) meta.cycle=d.cycle; if(d.planned) meta.planned={...d.planned,...(meta.planned||{})}; if(d.sick&&!meta.sick) meta.sick=d.sick; }
+function restoreExtras(d){ if(d.habits&&!meta.habits) meta.habits=d.habits; if(d.body&&!meta.body) meta.body=d.body; if(d.hab){ meta.hab=meta.hab||{}; for(const k in d.hab) meta.hab[k]={...d.hab[k],...(meta.hab[k]||{})}; } if(d.bGoal&&!meta.bGoal) meta.bGoal=d.bGoal; if(d.rck&&!meta.rck) meta.rck=d.rck; if(d.blood) meta.blood={...d.blood,...(meta.blood||{})}; if(d.habMove&&!meta.habMove) meta.habMove=d.habMove; if(d.cycle&&!meta.cycle) meta.cycle=d.cycle; if(d.planned) meta.planned={...d.planned,...(meta.planned||{})}; if(d.sick&&!meta.sick) meta.sick=d.sick; }
 
 document.addEventListener("click",e=>{ const o=e.target.closest("[data-hmvopen]"); if(o){ habMoveOpen=o.dataset.hmvopen||null; renderHabits(todayIdx()); return; }
   const m=e.target.closest("[data-hmv]"); if(m){ const [id,from,to]=m.dataset.hmv.split(":"); meta.habMove=meta.habMove||{}; const mv=meta.habMove[id]=meta.habMove[id]||{};

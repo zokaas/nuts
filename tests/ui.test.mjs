@@ -156,7 +156,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 8); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 9); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -167,7 +167,7 @@ test("Muu liikunta -meno: laji korvaa juoksun, juoksu siirtyy ehdotettuun päiv�
   await page.fill("#evName", "Firman beachvolley"); await page.click("[data-evk=sport]"); await page.click("[data-evsp=PA]"); await page.fill("#evMin", "90");
   assert.match(await page.textContent("#evInfo"), /Juoksu siirtyy.*Lihaskunto hoituu lajilla/);
   await page.click("#evSave"); await page.waitForTimeout(200);
-  assert.match(await page.textContent("#peSuggest"), /ma 14\.12\.: lepopäivä/);
+  assert.match(await page.textContent("#peSuggest"), /ma 14\.12\.: kävely jää pois/);
   await page.click("#peSuggest [data-moveto]"); await page.waitForTimeout(200);
   const r = await page.evaluate(() => [rawAt(27), rawAt(28)]);
   assert.equal(r[1][0], "PA"); assert.match(r[1][1], /90 min.*akillesjänne/);
@@ -248,5 +248,30 @@ test("askeltavoite 8000: uusi tapa, kuittautuu Intervals-askelista ja näyttää
   assert.match(await page.textContent("#habits"), /8000 askelta/);
   await page.evaluate(() => { logs["2026-11-30"].steps = 5300; render(); });
   assert.match(await page.textContent("#habits"), /5\s300 \/ 8\s000 askelta/);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("paino ja ruoka: lähtötiedot, vaiheistettu käyrä, punnitus kuittaa tavan, liian nopea lasku varoittaa", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-11-30T07:30:00" });
+  assert.match(await page.textContent("#bodyCard"), /Aseta lähtötiedot/);
+  await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
+  const t = await page.textContent("#bodyCard");
+  assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiinia noin 130 g/);
+  const k = await page.evaluate(() => [planKg(idxOfISO("2027-03-14")), planKg(idxOfISO("2027-07-23")), planRate(idxOfISO("2026-12-07")), planRate(idxOfISO("2027-03-29"))]);
+  assert.ok(k[0] > 71 && k[0] < 73, k); assert.equal(k[1], 66); assert.ok(k[2] > k[3] * 1.8, "peruskaudella pudotus nopeampi kuin maratonjaksolla");
+  assert.ok(await page.evaluate(() => habDone("punnitus", todayIdx())), "aloituspunnitus kuittaa maanantain punnituksen");
+  const e = await page.evaluate(() => [energyFor(idxOfISO("2026-12-01")), energyFor(idxOfISO("2026-12-05"))]);
+  assert.ok(e[0].def > 0 && e[0].eat < e[0].keep, "lepopäivänä vaje");
+  const longDay = await page.evaluate(() => { const i = BASE.findIndex((r, j) => j > todayIdx() && r[0] === "P"); return energyFor(i); });
+  assert.equal(longDay.def, 0); assert.equal(longDay.kind, "pitka");
+  const w = await page.evaluate(() => { meta.body.w["2026-12-07"] = 78.5; meta.body.w["2026-12-14"] = 77.0; return weightWarnings(idxOfISO("2026-12-14")); });
+  assert.ok(w.some(x => /liian nopeasti/.test(x.title)), JSON.stringify(w));
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("ohjelmassa lihaskunto 2×/vk peruskaudella eikä peräkkäisinä päivinä lisättyjen kohdalla", async () => {
+  const { page, errors, ctx } = await open();
+  const r = await page.evaluate(() => { const out = []; for (let w = 3; w <= 16; w++) { const a = (w - 1) * 7 - 1; let n = 0; for (let i = a; i <= a + 6; i++) if (/lihaskunto|kuntopiiri|Tribe/i.test(BASE[i][1]) || ["K", "SA", "T", "TL", "SL"].includes(BASE[i][0])) n++; out.push(n); } return out; });
+  assert.ok(r.every(n => n >= 2), r.join(","));
   assert.deepEqual(errors, []); await ctx.close();
 });
