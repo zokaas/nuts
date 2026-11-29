@@ -156,7 +156,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 10); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 11); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -245,7 +245,7 @@ test("askeltavoite 10 000: uusi tapa, kuittautuu Intervals-askelista ja näyttä
   const { page, errors, ctx } = await open({ logs: { "2026-11-30": { status: "note", type: "J", flags: [], note: "", steps: 10400 } } });
   assert.ok(await page.evaluate(() => habits().some(h => h.id === "askel")));
   assert.ok(await page.evaluate(() => habDone("askel", todayIdx())));
-  assert.match(await page.textContent("#habits"), /10 000 askelta/); assert.match(await page.textContent("#habits"), /Portaat aina/);
+  assert.match(await page.textContent("#habits"), /10 000 askelta/); assert.match(await page.textContent("#habits"), /Portaat aina/); assert.match(await page.textContent("#habits"), /Kuitutabletit/);
   await page.evaluate(() => { logs["2026-11-30"].steps = 5300; render(); });
   assert.match(await page.textContent("#habits"), /5\s300 \/ 10\s000 askelta/);
   assert.deepEqual(errors, []); await ctx.close();
