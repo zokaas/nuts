@@ -63,8 +63,8 @@ test("ohjelma alkaa ma 30.11.: aiemmat päivät piilossa ja aiemmat kirjaukset t
   const days = await page.$$eval(".strip .sd .dn", els => els.map(e => e.textContent.trim()).filter(Boolean));
   assert.ok(!["17", "18", "19", "20", "21", "22"].some(d => days.includes(d)), days.join(","));
   const m = await meta(page), l = await logs(page);
-  assert.deepEqual(m.hab, { "2026-11-19": { veri1: 1 } }); assert.equal(l["2026-11-19"], undefined); assert.ok(l["2026-11-23"]);
-  assert.equal(m.habits.find(h => h.id === "hera").sched[0].from, "2026-11-23"); assert.ok(m.habits.some(h => h.id === "kasvot"));
+  assert.deepEqual(m.hab, { "2026-11-19": { veri1: 1 } }); assert.equal(l["2026-11-19"], undefined); assert.equal(l["2026-11-23"], undefined, "viikon 0 kirjaukset tyhjennetty");
+  assert.equal(m.habits.find(h => h.id === "hera").sched[0].from, "2026-11-30"); assert.ok(m.habits.some(h => h.id === "kasvot"));
   await page.evaluate(() => { location.hash = "kalenteri"; }); await page.waitForTimeout(200);
   assert.match(await page.textContent("#calBody"), /Vk 1\s*30\.11\.–6\.12\./); assert.match(await page.textContent("#calBody"), /Vk 2\s*7\.12\./); assert.doesNotMatch(await page.textContent("#calBody"), /Vk 0\b/);
   await ctx.close();
@@ -158,7 +158,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 15); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 16); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -356,5 +356,15 @@ test("matkan painotavoite: näkyy kortissa käyrän rinnalla, liian nopea vauhti
   const k = await page.evaluate(() => [planKg(idxOfISO("2027-01-05")), planKg(idxOfISO("2027-01-20")), energyFor(idxOfISO("2026-12-08")).eat, energyFor(idxOfISO("2026-12-12")).def]);
   assert.ok(Math.abs(k[0] - (80 - 1.25 * 29 / 7)) < 0.05, "käyrä kiristyy enimmäisvauhtia lähtöön asti: " + k[0]); assert.equal(k[0], k[1], "matkalla tasainen");
   assert.ok(k[2] >= 1400, "kalorilattia"); assert.equal(k[3], 0, "pitkän lenkin päivänä ei vajetta");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("viikon 0 (23.–29.11.) tiedot tyhjennetään, 30.11. alkaen säilyy", async () => {
+  const old = { hr: { age: 35 }, habMig: 15, habits: [{ id: "dvit", ic: "💊", name: "D-vitamiini 10 µg", when: "aamu", sched: [{ from: "2026-11-23", days: "all" }] }], hab: { "2026-11-27": { dvit: 1 }, "2026-11-30": { dvit: 1 } }, body: { h: 170, goal: 66, start: { date: "2026-11-30", kg: 80 }, w: { "2026-11-29": 80.4, "2026-11-30": 80 } } };
+  const { page, errors, ctx } = await open({ date: "2026-12-01T08:00:00", meta: old, logs: { "2026-11-26": { status: "done", type: "PA", min: 90 }, "2026-11-30": { status: "done", type: "J", min: 36 } } });
+  const m = await meta(page), l = await logs(page);
+  assert.equal(l["2026-11-26"], undefined); assert.ok(l["2026-11-30"]);
+  assert.equal(m.hab["2026-11-27"], undefined); assert.ok(m.hab["2026-11-30"]);
+  assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 16);
   assert.deepEqual(errors, []); await ctx.close();
 });
