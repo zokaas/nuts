@@ -260,7 +260,8 @@ test("paino ja ruoka: lähtötiedot, vaiheistettu käyrä, punnitus kuittaa tava
   const t = await page.textContent("#bodyCard");
   assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiini 130 g/); assert.match(t, /Vettä tänään noin \d/);
   const k = await page.evaluate(() => [planKg(idxOfISO("2027-03-14")), planKg(idxOfISO("2027-07-23")), planRate(idxOfISO("2026-12-07")), planRate(idxOfISO("2027-03-29"))]);
-  assert.ok(k[0] > 71 && k[0] < 73, k); assert.equal(k[1], 66); assert.ok(k[2] > k[3] * 1.8, "peruskaudella pudotus nopeampi kuin maratonjaksolla");
+  assert.ok(k[0] > 71 && k[0] < 73, k); assert.equal(k[1], 66); assert.ok(k[2] > k[3], "peruskaudella pudotus nopeampi kuin maratonjaksolla");
+  const sum = await page.evaluate(() => [planRate(idxOfISO("2027-06-14")), planRate(idxOfISO("2027-03-08"))]); assert.ok(sum[0] < sum[1] * 0.6, "kesällä selvästi hitaampi kuin keväällä: " + sum);
   assert.ok(await page.evaluate(() => habDone("punnitus", todayIdx())), "aloituspunnitus kuittaa maanantain punnituksen");
   const e = await page.evaluate(() => [energyFor(idxOfISO("2026-12-01")), energyFor(idxOfISO("2026-12-05"))]);
   assert.ok(e[0].def > 0 && e[0].eat < e[0].keep, "lepopäivänä vaje");

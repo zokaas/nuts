@@ -2,8 +2,9 @@
    Kaikki henkilötiedot (pituus, paino, tavoite) ovat vain laitteella meta.body:ssa ja käyttäjän omassa pilvivarmuuskopiossa,
    eivät koskaan repossa. Koodi on yleinen.
    Tavoitekäyrä on vaiheistettu (29.11.2026: alku painotettu, Pohja 1,25 = noin 0,7 kg/vk): pudotus painottuu peruskauteen, kovilla jaksoilla vaje pienenee ja kisan alla ylläpito. */
-const PHASE_LOSS={Pohja:1.25,Rakennus:1,Maratonjakso:0.5,Palautuminen:0.3,Kisaspesifi:0.75,Kevennys:0.15};
-const MAX_RATE=0.7;          // kg/vk: tätä nopeampi lasku varoittaa (myös 1 % painosta)
+/* 1.12.2026: painopiste aikaisemmaksi (käyttäjä valitsi b): helmi–huhtikuu nopeammin, kesä noin 0,3 kg/vk, jotta vaje ei osu kovimpiin Nuts-viikkoihin. */
+const PHASE_LOSS={Pohja:1.25,Rakennus:1,Maratonjakso:0.9,Palautuminen:0.3,Kisaspesifi:0.45,Kevennys:0.1};
+const MAX_RATE=0.8;          // kg/vk: tätä nopeampi lasku varoittaa (myös 1 % painosta)
 let bodyEdit=false;
 function body(){ meta.body=meta.body||{}; meta.body.w=meta.body.w||{}; return meta.body; }
 function bodyReady(){ const B=meta.body||{}; return !!(B.h&&B.goal&&B.start&&B.start.kg); }
