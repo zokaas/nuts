@@ -158,7 +158,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 16); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 17); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -169,7 +169,7 @@ test("Muu liikunta -meno: laji korvaa juoksun, juoksu siirtyy ehdotettuun päiv�
   await page.fill("#evName", "Firman beachvolley"); await page.click("[data-evk=sport]"); await page.click("[data-evsp=PA]"); await page.fill("#evMin", "90");
   assert.match(await page.textContent("#evInfo"), /Juoksu siirtyy.*Lihaskunto hoituu lajilla/);
   await page.click("#evSave"); await page.waitForTimeout(200);
-  assert.match(await page.textContent("#mvBody"), /ma 14\.12\.\s*sali \/ lihaskunto jää pois/);
+  assert.match(await page.textContent("#mvBody"), /ma 14\.12\.\s*lihaskunto \/ sali jää pois/);
   await page.click("#mvBody [data-mvdisp]"); await page.waitForTimeout(200);
   const r = await page.evaluate(() => [rawAt(27), rawAt(28)]);
   assert.equal(r[1][0], "PA"); assert.match(r[1][1], /90 min.*akillesjänne/);
@@ -365,7 +365,7 @@ test("viikon 0 (23.–29.11.) tiedot tyhjennetään, 30.11. alkaen säilyy", asy
   const m = await meta(page), l = await logs(page);
   assert.equal(l["2026-11-26"], undefined); assert.ok(l["2026-11-30"]);
   assert.equal(m.hab["2026-11-27"], undefined); assert.ok(m.hab["2026-11-30"]);
-  assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 16);
+  assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 17);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -380,4 +380,26 @@ test("päivän vaiheet: juoksu + lihaskunto E näkyy kahtena vaiheena, nappi ava
   const t2 = await open({ date: "2026-12-02T08:00:00" });
   assert.equal(await t2.page.locator("#today [data-gostrength]").count(), 0);
   assert.deepEqual(errors, []); assert.deepEqual(t2.errors, []); await t2.ctx.close();
+});
+
+test("todelliset tilanteet: vanhentunut 'eilisen' lause piiloon, Huomiselle lepopäivään vaihtaa paikkaa, jälkikäteen 'Tein muuta' kirjaa tehdyksi", async () => {
+  // 1) Maanantain treeni siirretty → tiistain "Lepo eilisen ensimmäisen treenin jälkeen" ei pidä paikkaansa
+  const a = await open({ date: "2026-12-01T08:00:00", logs: { "2026-11-30": { status: "moved", type: "J", movedTo: "2026-12-01" } } });
+  const t = await a.page.textContent("#today");
+  assert.doesNotMatch(t, /eilisen ensimmäisen treenin/); assert.match(t, /huomisella Tribellä/);
+  await a.ctx.close();
+  // 2) Huomiselle, kun huomenna on vapaa lepopäivä: ei pinota kahta korttia
+  const b = await open({ date: "2026-12-07T08:00:00" });
+  await b.page.evaluate(() => { edits["2026-12-08"] = { code: "L", text: "", note: "" }; edits["2026-12-07"] = { code: "J", text: "Kevyt 30 min.", note: "" }; persist(); render(); });
+  await b.page.evaluate(() => moveTomorrow("2026-12-07"));
+  assert.deepEqual(await b.page.evaluate(() => [rawAt(20)[0], rawAt(21)[0], (logs["2026-12-07"] || {}).status || null]), ["L", "J", null]);
+  await b.ctx.close();
+  // 3) Eilinen jäi kirjaamatta ja tein jotain muuta: valinta suoraan lajiin, merkitään tehdyksi
+  const c = await open({ date: "2026-12-05T08:00:00" });
+  await c.page.evaluate(() => openMuuta(idxOfISO("2026-12-04")));
+  assert.match(await c.page.textContent("#mvTitle"), /Teen jotain muuta/); assert.ok(await c.page.isChecked("#mvDone"));
+  await c.page.click('[data-mvsp="UI"]'); await c.page.fill("#mvMin", "40"); await c.page.click("#mvApply");
+  assert.deepEqual(await c.page.evaluate(() => [rawAt(17)[0], logs["2026-12-04"].status, logs["2026-12-04"].min]), ["UI", "done", 40]);
+  for (const x of [a, b, c]) assert.deepEqual(x.errors, []);
+  await c.ctx.close();
 });

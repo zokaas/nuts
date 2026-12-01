@@ -8,7 +8,7 @@ const TYPES = {
   S:{l:"Spinning",c:"t-bike"}, SH:{l:"Spinning tai hiihto",c:"t-bike"}, SL:{l:"Spinning tai lihaskunto",c:"t-bike"},
   LH:{l:"Lihashuolto",c:"t-hike"}, X:{l:"Testi",c:"t-test"}, R:{l:"Kisa",c:"t-race"}, L:{l:"Lepo",c:"t-rest"},
   V:{l:"Vapaa laji",c:"t-free"}, UI:{l:"Uinti",c:"t-swim"}, PY:{l:"Pyöräily",c:"t-bike"}, HI:{l:"Hiihto",c:"t-bike"}, SK:{l:"Sauvakävely",c:"t-hike"}, KA:{l:"Kävely",c:"t-hike"},
-  SA:{l:"Sali / lihaskunto",c:"t-gym"}, JO:{l:"Jooga / liikkuvuus",c:"t-free"}, PA:{l:"Pallopeli",c:"t-gym"}, MU:{l:"Muu liikunta",c:"t-free"}
+  SA:{l:"Lihaskunto / sali",c:"t-gym"}, JO:{l:"Jooga / liikkuvuus",c:"t-free"}, PA:{l:"Pallopeli",c:"t-gym"}, MU:{l:"Muu liikunta",c:"t-free"}
 };
 /* Lajit vaihtoon: [koodi, emoji, kerroin juoksuminuutteihin, rasittava?] */
 /* Lajivaihtoehdot: [koodi, ikoni, kestokerroin juoksuun nähden, raskas]. SPLABEL = napin nimi, jos eri kuin tyypin nimi. */
@@ -19,7 +19,7 @@ const FLAGS = [["sick","🤒 Sairas"],["pain","🩹 Kipu"],["tired","😮‍💨
 const FLAG_L = Object.fromEntries(FLAGS.concat([["fever","🌡️ Kuume"]]));
 const AREAS = ["sääri","polvi","akillesjänne","pohje","jalkapohja","nilkka","lonkka","reisi","selkä","muu"];
 const DOW = ["ma","ti","ke","to","pe","la","su"];
-const SHORT = {V:"Vapaa",UI:"Uinti",PY:"Pyörä",HI:"Hiihto",SK:"Sauva",KA:"Kävely",SA:"Sali",JO:"Jooga",PA:"Pallo",RF:"Reformer",MU:"Muu",J:"Juoksu",JL:"Juoksu",P:"Pitkä",PT:"Patikka",YM:"Ylämäki",K:"Piiri",T:"Tribe",TL:"Tribe",S:"Spin",SH:"Spin",SL:"Spin",LH:"Huolto",X:"Testi",R:"Kisa",L:"Lepo"};
+const SHORT = {V:"Vapaa",UI:"Uinti",PY:"Pyörä",HI:"Hiihto",SK:"Sauva",KA:"Kävely",SA:"Lihas",JO:"Jooga",PA:"Pallo",RF:"Reformer",MU:"Muu",J:"Juoksu",JL:"Juoksu",P:"Pitkä",PT:"Patikka",YM:"Ylämäki",K:"Piiri",T:"Tribe",TL:"Tribe",S:"Spin",SH:"Spin",SL:"Spin",LH:"Huolto",X:"Testi",R:"Kisa",L:"Lepo"};
 const TITLES = {ohje:"Näin sovellus toimii",kalenteri:"Kalenteri",historia:"Historia",analyysi:"Analyysi",opas:"Opas",merkit:"Merkit",asetukset:"Asetukset"};
 let selDay=null, statusOpen=false, anaTab="matka";
 const FEEL = [["1","raskas"],["2","tahmea"],["3","ok"],["4","hyvä"],["5","kevyt"]];

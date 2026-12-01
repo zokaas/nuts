@@ -4,7 +4,7 @@ const HABIT_V3=[
   {id:"veri1",ic:"🩸",name:"Verikoe: ferritiini ja perusverenkuva",task:true,when:"päivä",note:"Työterveys tai lääkäri. Lähtötaso treenin alussa.",sched:[{from:"2026-11-19",to:"2026-12-31",days:"all"}]},
   {id:"veri2",ic:"🩸",name:"Verikoe: ferritiini ja perusverenkuva",task:true,when:"päivä",note:"Vertaa lähtötasoon ennen Belgradin kovimpia viikkoja.",sched:[{from:"2027-02-01",to:"2027-03-15",days:"all"}]}];
 /* Hiustenpesu viikosta 5 (14.12.) eteenpäin: käyttäjän rutiini 20.11.2026. */
-const PESU_V5={from:"2026-12-14",label:"Ylläpito (vk 5→)",note:"Jos hilse palaa, palaa 2 viikoksi vk 1–4 rytmiin.",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},4:{n:"Pesupäivä + methi-naamio · mieto shampoo · joka toinen pe riisivesihuuhtelu"}}};
+const PESU_V5={from:"2026-12-14",label:"Ylläpito (14.12. alkaen)",note:"Jos hilse palaa, palaa 2 viikoksi rauhoitusrytmiin (ma, ke, pe).",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},4:{n:"Pesupäivä + methi-naamio · mieto shampoo · joka toinen pe riisivesihuuhtelu"}}};
 /* Kehonhoito (käyttäjän päätös 22.11.2026), alkaa ma 23.11. */
 const HABIT_V6=[
   {id:"kasvot",ic:"🧖‍♀️",name:"Kasvot illalla: mieto pesu + kosteusvoide",when:"ilta",sched:[{from:"2026-11-23",days:"all"}]},
@@ -33,10 +33,10 @@ const HABIT_V14=[{id:"alko",ic:"🚫",name:"Ei alkoholia",when:"päivä",sched:[
 const HABIT_DEFAULT=[
   {id:"hera",ic:"🌅",name:"Verenkierron herättely 5 min",when:"aamu",sched:[{from:"2026-11-23",days:"all"}]},
   {id:"pesu",ic:"🧴",name:"Hiustenpesu",when:"päivä",week:2,sched:[
-    {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (vk 1–4)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
+    {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (13.12. asti)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
   ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10];
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=16; persist(); }
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=17; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -63,7 +63,9 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
     for(const k of Object.keys(edits)) if(k<F) delete edits[k];
     for(const id of Object.keys(meta.habMove||{})) for(const f of Object.keys(meta.habMove[id]||{})) if(f<F) delete meta.habMove[id][f];
     if(meta.body&&meta.body.w) for(const d of Object.keys(meta.body.w)) if(d<F) delete meta.body.w[d];
-    if(meta.sick&&meta.sick.from<F) meta.sick=null; meta.habMig=16; persist(); } return meta.habits.filter(h=>!h.off); }
+    if(meta.sick&&meta.sick.from<F) meta.sick=null; meta.habMig=16; persist(); }
+  /* 17 (2.12.2026): hiustenpesun vaiheissa ei ohjelman viikkonumeroita (vk 1–4 ≠ ohjelman viikot) → päivämäärät. */
+  if((meta.habMig||0)<17){ const h=meta.habits.find(x=>x.id==="pesu"); if(h&&h.sched) for(const sc of h.sched){ if(sc.label==="Hilseen rauhoitus (vk 1–4)") sc.label="Hilseen rauhoitus (13.12. asti)"; if(sc.label==="Ylläpito (vk 5→)"){ sc.label=PESU_V5.label; sc.note=PESU_V5.note; } } meta.habMig=17; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;

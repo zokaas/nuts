@@ -85,3 +85,5 @@
 .steps .stp div{display:flex; flex-direction:column; gap:2px}
 .steps .stp small{color:var(--muted); font-size:13px}
 .steps .stp:not(.str) div{grid-column:2 / span 2}
+.mvdone{display:flex; align-items:center; gap:10px; margin:10px 0 2px; font-weight:600}
+.mvdone input{width:22px; height:22px}

@@ -23,7 +23,8 @@ function renderCount(ti,st,bs){ const b=bIdx()-ti,n=NUTS-ti; const {L}=levelOf(x
 function renderStatus(ws){
   const lvl=ws.some(w=>w.level==="crit")?"crit":ws.some(w=>w.level==="warn")?"warn":"ok";
   const sickNow=ws.some(w=>w.title==="Sairastuminen kirjattu");
-  const head=sickNow&&lvl==="ok"?"Lepää ja parane":{ok:"Aikataulussa",warn:"Pientä lipsumista",crit:"Nyt on pielessä"}[lvl];
+  const top=ws.find(w=>w.level==="crit")||ws.find(w=>w.level==="warn"), more=ws.filter(w=>w.level!=="info").length-1;
+  const head=sickNow&&lvl==="ok"?"Lepää ja parane":lvl==="ok"?"Aikataulussa":`${esc(top.title)}${more>0?` +${more}`:""}`; // konkreettinen syy, ei "Nyt on pielessä"
   const pill=$("pill"); pill.className="pill st-"+lvl; pill.disabled=!ws.length;
   pill.innerHTML=`<span class="dot"></span>${head}${ws.length?`<span class="pc">${lvl==="ok"?`${ws.length} huomio${ws.length>1?"ta":""}`:"›"}</span>`:""}`;
   pill.setAttribute("aria-expanded", String(lvl!=="ok"||statusOpen));
@@ -65,8 +66,13 @@ function changeBlock(s){
     ${undo}</div>`;
 }
 function changeTag(s){ const c=changeInfo(s); if(!c) return ""; return `<span class="adtag k-${c.kind}">${esc(c.chips[0]&&c.chips[0].includes("→")?c.chips[0]:c.head)}</span>`; }
+/* Lauseet "eilisen …" ja "huomenna …" pitävät paikkansa vain, jos naapuripäivä on ennallaan (2.12.2026). */
+function liveText(i,text){ if(!text||i==null) return text; const prevChanged=()=>{ const l=logs[isoOfIdx(i-1)]; const e=edits[isoOfIdx(i-1)]; return !!e||(l&&l.status!=="done")||(!l&&i-1<todayIdx()); };
+  const nextChanged=()=>!!edits[isoOfIdx(i+1)]||(logs[isoOfIdx(i+1)]&&logs[isoOfIdx(i+1)].status==="moved");
+  const parts=text.split(/(?<=\.)\s+/); const keep=parts.filter(p=>!(/eilise|eilen/i.test(p)&&prevChanged())&&!(/huomise|huomenna/i.test(p)&&nextChanged()));
+  return keep.length?keep.join(" "):(parts.length?"":text); }
 function sessionBlock(s,first,ti){
-  const l=logs[s.key]; const text=s.text||(s.code==="L"?pick(REST_LINES,s.idx):"");
+  const l=logs[s.key]; const text=liveText(s.idx,s.text)||(s.code==="L"?pick(REST_LINES,s.idx):"");
   const adaptBox = (s.reason||SCALED[s.idx]) && !s.moved ? changeBlock(s) :
     (adjOff[isoOfIdx(s.idx)]&&first ? `<div class="adapt off"><span>Käytät alkuperäistä ohjelmaa tälle päivälle.</span><button class="link" data-adjon="${isoOfIdx(s.idx)}">Ota mukautus takaisin</button></div>`:"");
   const editedBox = first && edits[isoOfIdx(s.idx)] && !edits[isoOfIdx(s.idx)].ev && !s.reason ? `<div class="adapt off"><span>${edits[isoOfIdx(s.idx)].sw?"⇄ Laji vaihdettu":"✏️ Muokattu"}. Alkuperäinen: ${TYPES[PLAN[s.idx][0]].l}${PLAN[s.idx][1]?`, ${esc(PLAN[s.idx][1])}`:""}</span><button class="link" data-unedit="${isoOfIdx(s.idx)}">Palauta</button></div>` : "";
@@ -81,7 +87,7 @@ function sessionBlock(s,first,ti){
   let acts;
   if(s.code==="L") acts=`<div class="iconacts">${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${ia(`data-logfree="${s.idx}"`,"＋","Kirjaa liikunta")}${ti!=null&&s.idx>=ti&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):""}</div>`;
   else if(ti!=null && s.idx>ti) acts=`<div class="iconacts">${ia(`data-open="${s.key}"`,"✎","Avaa")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}</div>`;
-  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
+  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄",ti!=null&&s.idx<ti?"Tein muuta":"Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
   return `<div class="sess${first?"":" extra"}">${head}
     <div class="today-title"><h2>${TYPES[s.code].l}</h2>${stateLabel(l)}</div>${adaptBox}${editedBox}
     ${wxBox(s)}${targetHTML(text,prog,s.code)}${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
@@ -131,7 +137,9 @@ let keepSel=false;
 function quickDone(key){ const s=sessionByKey(key), l=logs[key]||{}; logs[key]={...l,status:"done",type:s.code,km:l.km??null,min:l.min??null,flags:l.flags||[],note:l.note||"",quick:true,updatedAt:new Date().toISOString()}; persist(); render(); celebrate(); toast(stravaConnected()?"Tehty ✓ Strava täydentää km:t.":"Tehty ✓",{l:"Peru",fn:()=>undone(key)}); }
 function undone(key){ const l=logs[key]; if(!l) return; const keep=flagsOf(l).length||l.rhr!=null||l.sleepH!=null||l.note; if(l.stravaId){ toast("Stravasta tullutta treeniä ei voi perua tästä. Avaa treeni ja tyhjennä."); return; } if(keep){ logs[key]={flags:l.flags||[],rhr:l.rhr??null,sleepH:l.sleepH??null,note:l.note||"",feel:null,status:"note",type:l.type,updatedAt:new Date().toISOString()}; } else delete logs[key]; persist(); render(); }
 function unmove(key){ const s=sessionByKey(key), l=logs[key]; if(!l) return; if(logs[isoOfIdx(s.idx+1)+"~m"]){ toast("Siirretty treeni on jo kirjattu huomiselle. Tyhjennä se ensin."); return; } const keep=flagsOf(l).length||l.rhr!=null||l.sleepH!=null||l.note; if(keep){ const {movedTo,...rest}=l; logs[key]={...rest,status:"note"}; } else delete logs[key]; persist(); render(); toast("Siirto peruttu."); }
-function moveTomorrow(key){ const s=sessionByKey(key), l=logs[key]; logs[key]={...(l||{}),status:"moved",type:s.code,movedTo:isoOfIdx(s.idx+1),updatedAt:new Date().toISOString()}; persist(); render(); toast("Siirretty huomiselle.",{l:"Peru",fn:()=>unmove(key)}); }
+function moveTomorrow(key){ const s=sessionByKey(key), l=logs[key];
+  if(key===isoOfIdx(s.idx)&&s.idx+1<BASE.length&&isFreeRest(rawAt(s.idx+1))&&!logs[isoOfIdx(s.idx+1)]){ applyMove(s.idx,s.idx+1); return; } /* vapaa lepopäivä: treeni vaihtaa paikkaa, ei kahta korttia samalle päivälle */
+  logs[key]={...(l||{}),status:"moved",type:s.code,movedTo:isoOfIdx(s.idx+1),updatedAt:new Date().toISOString()}; persist(); render(); toast("Siirretty huomiselle.",{l:"Peru",fn:()=>unmove(key)}); }
 document.addEventListener("click",e=>{
   const mv=e.target.closest("[data-move]"); if(mv){ moveTomorrow(mv.dataset.move); return; }
   const qk=e.target.closest("[data-quick]"); if(qk){ quickDone(qk.dataset.quick); return; }

@@ -74,20 +74,23 @@ function sportInfo(i,sp,min){ const r=rawAt(i), need=coverNeed(i,r,sp);
   if(need&&min>=need) return `Kevyt lenkki hoituu lajilla (peruskausi, vähintään ${need} min): ei siirtoa.${imp}`;
   if(RUN.has(r[0])||["P","X"].includes(r[0])) return `${TYPES[adjustMoved(r,sp,min)[0]].l} siirtyy toiselle päivälle: valitset päivän seuraavaksi.${need?` Vähintään ${need} min ${tl(sp)} korvaisi lenkin.`:""}${lk}${imp}`;
   return `${TYPES[r[0]].l} korvautuu lajilla.${lk}${imp}`; }
-function applySport(i,sp,min){ const was=rawAt(i), d=isoOfIdx(i), label=SPLABEL[sp]||TYPES[sp].l, prev=snap([i]);
+function applySport(i,sp,min,done){ const was=rawAt(i), d=isoOfIdx(i), label=SPLABEL[sp]||TYPES[sp].l, prev=snap([i]), prevLog=logs[d];
   edits[d]={code:sp,text:sportText(sp,label,min),note:label,ev:{name:label,kind:"sport",sp,min}};
+  if(done){ logs[d]={...(prevLog||{}),status:"done",type:sp,min,flags:(prevLog&&prevLog.flags)||[],note:(prevLog&&prevLog.note)||"",quick:true,updatedAt:new Date().toISOString()}; }
+  const undoAll=()=>{ if(done){ if(prevLog) logs[d]=prevLog; else delete logs[d]; } restoreEdits(prev); };
+  if(i<todayIdx()){ persist(); closeMove(); render(); toast(`${label} ${min} min kirjattu: ${fmt(i)}.`,{l:"Peru",fn:undoAll}); return; }
   const need=coverNeed(i,was,sp);
-  if(need&&min>=need){ edits[d].covers="J"; persist(); closeMove(); render(); toast(`Kevyt lenkki hoidettu lajilla: ${label} (${fmt(i)}).`,{l:"Peru",fn:()=>restoreEdits(prev)}); return; }
+  if(need&&min>=need){ edits[d].covers="J"; persist(); closeMove(); render(); toast(`Kevyt lenkki hoidettu lajilla: ${label} (${fmt(i)}).`,{l:"Peru",fn:undoAll}); return; }
   persist();
   if(RUN.has(was[0])||["P","X"].includes(was[0])){ render(); mv={mode:"displaced",i,r:adjustMoved(was,sp,min),ctx:{impact:impactful(sp,min)},prev,label}; renderMove(); return; }
-  closeMove(); render(); toast(`${label} ${min} min: ${fmt(i)}.`,{l:"Peru",fn:()=>restoreEdits(prev)}); }
+  closeMove(); render(); toast(`${label} ${min} min: ${fmt(i)}${done?" ✓":""}.`,{l:"Peru",fn:undoAll}); }
 function applyDisplaced(j){ const {i,r,prev}=mv, all={...snap([j]),...prev}; edits[isoOfIdx(j)]={code:r[0],text:r[1],note:"",moved:{from:isoOfIdx(i)}};
   persist(); closeMove(); render(); toast(`${TYPES[r[0]].l} siirretty: ${fmt(j)}.`,{l:"Peru",fn:()=>restoreEdits(all)}); }
 
 /* ---- Arkki ---- */
 let mv=null;
 function showMv(){ $("mvBg").classList.add("open"); document.body.classList.add("locked"); }
-function openMuuta(i){ mv={mode:"menu",i}; renderMove(); showMv(); }
+function openMuuta(i){ mv=i<todayIdx()?{mode:"sport",i,sp:"PA",min:60,done:true}:{mode:"menu",i}; renderMove(); showMv(); } // menneelle päivälle suoraan "Tein jotain muuta"
 function openWeekMenu(w){ mv={mode:"weekmenu",w}; renderMove(); showMv(); }
 /* Meno tai laji vei treenipäivän: sama arkki ehdottaa uuden päivän syrjäytetylle treenille. */
 function openDisplaced(i,r,ctx={},label="",prev={}){ mv={mode:"displaced",i,r,ctx,prev,label}; renderMove(); showMv(); }
@@ -115,7 +118,8 @@ function renderMove(){ if(!mv) return; const body=$("mvBody"); $("mvApply").hidd
     $("mvEyebrow").textContent=fmt(i); $("mvTitle").textContent=rawAt(i)[0]==="L"?"Lisää laji":"Teen jotain muuta";
     body.innerHTML=`<div class="sports" role="group" aria-label="Laji">${SPORTS.filter(x=>x[0]!=="J").map(([c,e])=>`<button type="button" data-mvsp="${c}" aria-pressed="${c===sp}"><span>${e}</span>${esc(SPLABEL[c]||TYPES[c].l)}</button>`).join("")}</div>
       <div class="field"><label for="mvMin">Kesto (min)</label><input type="number" id="mvMin" inputmode="numeric" min="10" max="600" step="5" value="${min}"></div>
-      <p class="tip" id="mvSpInfo">${esc(sportInfo(i,sp,min))}</p>`;
+      ${i<=todayIdx()?`<label class="mvdone"><input type="checkbox" id="mvDone" ${mv.done||i<todayIdx()?"checked":""}> Tein jo tämän: merkitse tehdyksi</label>`:""}
+      <p class="tip" id="mvSpInfo">${esc(i<todayIdx()?(rawAt(i)[0]==="L"?"Lisätään päivälle tehtynä.":`${TYPES[rawAt(i)[0]].l} korvautuu lajilla. Menneitä treenejä ei siirretä.`):sportInfo(i,sp,min))}</p>`;
     $("mvApply").hidden=false; $("mvApply").disabled=false; $("mvApply").textContent="Tallenna"; return; }
   if(mv.mode==="weekmenu"){ const w=mv.w;
     $("mvEyebrow").textContent=`Viikko ${wkNo(w)}`; $("mvTitle").textContent="Muuta viikkoa";
@@ -157,7 +161,7 @@ document.addEventListener("click",e=>{
   const ds=e.target.closest("[data-mvdisp]"); if(ds){ applyDisplaced(+ds.dataset.mvdisp); return; }
   if(e.target.closest("[data-mvdrop]")){ const prev=mv.prev, r=mv.r; closeMove(); render(); toast(`${TYPES[r[0]].l} jätetty pois tältä viikolta.`,{l:"Peru",fn:()=>restoreEdits(prev)}); return; }
   const tm=e.target.closest("[data-mvtomorrow]"); if(tm){ const k=tm.dataset.mvtomorrow; closeMove(); moveTomorrow(k); return; }
-  const sp=e.target.closest("[data-mvsp]"); if(sp){ mv.sp=sp.dataset.mvsp; mv.min=Math.max(10,Math.min(600,parseInt(($("mvMin")||{}).value)||mv.min)); renderMove(); return; }
+  const sp=e.target.closest("[data-mvsp]"); if(sp){ mv.done=!!($("mvDone")&&$("mvDone").checked); mv.sp=sp.dataset.mvsp; mv.min=Math.max(10,Math.min(600,parseInt(($("mvMin")||{}).value)||mv.min)); renderMove(); return; }
   const d=e.target.closest("[data-mvday]"); if(d){ const j=+d.dataset.mvday; mv.reason=($("mvReason")||{}).value||mv.reason; mv.blocked.has(j)?mv.blocked.delete(j):mv.blocked.add(j); renderMove(); return; }
 });
 document.addEventListener("input",e=>{ if(e.target.id==="mvMin"&&mv&&mv.mode==="sport"){ mv.min=Math.max(10,Math.min(600,parseInt(e.target.value)||60)); $("mvSpInfo").textContent=sportInfo(mv.i,mv.sp,mv.min); } });
@@ -165,5 +169,5 @@ $("mvX").onclick=closeMove; $("mvCancel").onclick=closeMove;
 $("mvBack").onclick=()=>{ if(mv&&mv.back){ mv=mv.back; renderMove(); } };
 $("mvBg").addEventListener("click",e=>{ if(e.target===$("mvBg")) closeMove(); });
 $("mvApply").onclick=()=>{ if(!mv) return;
-  if(mv.mode==="sport"){ if(rawAt(mv.i)[0]==="R"){ toast("Kisapäivää ei voi korvata."); return; } applySport(mv.i,mv.sp,Math.max(10,Math.min(600,parseInt($("mvMin").value)||60))); return; }
+  if(mv.mode==="sport"){ if(rawAt(mv.i)[0]==="R"){ toast("Kisapäivää ei voi korvata."); return; } applySport(mv.i,mv.sp,Math.max(10,Math.min(600,parseInt($("mvMin").value)||60)),!!($("mvDone")&&$("mvDone").checked)); return; }
   if(mv.mode==="week"&&mv.blocked.size){ const P=planWeek(mv.w,[...mv.blocked]); applyWeekPlan(P,($("mvReason")||{}).value||""); } };
