@@ -47,7 +47,7 @@ function suggestSlots(i, moved, ctx={}){
     /* Muu liikunta lisää jo kuormaa: silloin juoksu korvaa mieluummin tukilajin kuin vie lepopäivän. */
     if(LIGHT.has(r[0])&&/reissu|matka/i.test(r[1]||"")) continue; // matkapäivän kävely ei ole vapaa päivä
     if(r[0]==="L"||LIGHT.has(r[0])){ score=ctx.sport?2:3; what=r[0]==="L"?"lepopäivä":`${TYPES[r[0]].l.toLowerCase()} jää pois`; }
-    else if(!RUN.has(r[0])){ score=ctx.sport?3:2; what=`${TYPES[r[0]].l.toLowerCase()} jää pois`; }
+    else if(!RUN.has(r[0])){ score=(ctx.sport?3:2)-(["SA","K","RF"].includes(r[0])?1.5:0); what=`${TYPES[r[0]].l.toLowerCase()} jää pois`; } // lihaskuntopäivää ei korvata ensimmäisenä
     else if(moved[0]==="P"||hard){ score=1; what=`${TYPES[r[0]].l.toLowerCase()} korvautuu`; }
     else continue;
     const why=[];

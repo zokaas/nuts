@@ -38,6 +38,15 @@ const STRENGTH = {
       {n:"Lankku",s:2,r:"30 s",t:"pito",rest:20,c:["Suora linja","Vatsa tiukkana","Hengitä"],e:"Polvet maassa",h:"60 s",w:"Keskivartalo"},
       {n:"Kylkilankku",s:1,r:"20 s / puoli",t:"pito",rest:10,c:["Lantio ylhäällä","Suora linja","Hengitä"],e:"Polvi maassa",h:"Jalan nosto",w:"Lantion tuki"},
     ]},
+  E:{name:"Yläkroppa ja keskivartalo", when:"Costa Rica -sprintti 30.11.–4.1. · 3. kerta viikossa", time:"25 min", goal:"Kiinteyttää käsivarret, hartiat, selän ja vatsan. Ei kuormita jalkoja, joten sopii juoksupäivän viereen.",
+    ex:[
+      {n:"Punnerrus",s:3,r:"8–12",t:"2 s alas",rest:60,c:["Kädet hartioiden levyisesti","Vartalo suorana lankkuna","Rinta lähes lattiaan"],e:"Kädet pöydän reunalla tai polvilta",h:"Jalat korokkeella",w:"Rinta, olkapäät, ojentajat"},
+      {n:"Kuminauha- tai pöytäsoutu",s:3,r:"12",t:"1 s pito ylhäällä",rest:60,c:["Lapaluut yhteen ja alas","Kyynärpäät kylkiä pitkin","Ei nykäisyä"],e:"Kevyempi kuminauha",h:"Jalat kauempana pöydästä",w:"Yläselkä ja ryhti"},
+      {n:"Pystypunnerrus",s:3,r:"10",t:"2 s alas",rest:60,c:["Vesipullot tai käsipainot","Vatsa tiukkana, ei notkoselkää","Kädet suoraan ylös"],e:"Istualtaan",h:"Painavammat painot",w:"Olkapäät"},
+      {n:"Dippi tuolilla",s:2,r:"10",t:"2 s alas",rest:45,c:["Kädet tuolin reunalla","Kyynärpäät suoraan taakse","Lantio lähellä tuolia"],e:"Polvet koukussa",h:"Jalat suorina",w:"Ojentajat"},
+      {n:"Lankku",s:3,r:"30–45 s",t:"pito",rest:30,c:["Kyynärpäät olkapäiden alla","Vatsa ja pakarat tiukkana","Suora linja päästä kantapäihin"],e:"Polvet maassa",h:"Toinen jalka ilmaan",w:"Keskivartalo"},
+      {n:"Sivulankku",s:2,r:"20–30 s / puoli",t:"pito",rest:20,c:["Kyynärpää olkapään alla","Lantio ylhäällä","Pää linjassa"],e:"Alempi polvi maassa",h:"Ylempi jalka ilmaan",w:"Kyljet ja vyötärö"},
+      {n:"Dead bug",s:2,r:"8 / puoli",t:"hitaasti",rest:30,c:["Alaselkä painettuna lattiaan","Vastakkainen käsi ja jalka ojentuvat","Uloshengitys ojennuksessa"],e:"Vain jalat liikkuvat",h:"Pullo käsissä",w:"Syvät vatsalihakset"}]},
 };
 const PROGRESS = ["Viikot 1–2: tee 2 sarjaa jokaisesta liikkeestä. Opettele tekniikka.","Kun viimeinen sarja tuntuu helpolta kahdella peräkkäisellä kerralla, lisää 2 toistoa tai 2–4 kg.","Kevyellä viikolla tee 2 sarjaa.","Ei raskasta jalkatreeniä päivää ennen pitkää lenkkiä.","Lihasarkuus 1–2 päivää on normaalia. Nivel- tai jännekipu ei ole: kevennä ja kirjaa kipu."];
 const LS_WO="pallas.workout.v1";

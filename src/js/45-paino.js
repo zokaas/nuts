@@ -11,7 +11,7 @@ function weighIns(upTo=Infinity){ const W=(meta.body||{}).w||{}; return Object.k
 /* Trendi: viimeisten 14 päivän punnitusten keskiarvo (yksittäinen punnitus heiluu nesteen mukaan). */
 function trendKg(i){ const ws=weighIns(i); if(!ws.length) return (meta.body&&meta.body.start)?meta.body.start.kg:null; const last=ws[ws.length-1][0];
   const r=ws.filter(([j])=>j>last-14); return r.reduce((s,[,kg])=>s+kg,0)/r.length; }
-function lossWeight(d){ return PHASE_LOSS[PHASE(Math.min(36,Math.max(1,weekOf(d))))]??0; }
+function lossWeight(d){ if(tripOn(d)) return 0; return PHASE_LOSS[PHASE(Math.min(36,Math.max(1,weekOf(d))))]??0; }
 /* Suunniteltu paino päivänä i: aloituksesta tavoitteeseen Nutsin päivään, vaiheiden painoilla. */
 function planKg(i){ const B=meta.body; if(!bodyReady()) return null; const s0=idxOfISO(B.start.date), k0=B.start.kg, g=B.goal; if(i<=s0) return k0; const end=NUTS;
   let tot=0, acc=0; for(let d=s0+1; d<=end; d++){ const w=lossWeight(d); tot+=w; if(d<=i) acc+=w; }
@@ -31,8 +31,8 @@ function trainKcal(dt,kg){ let k=0; for(const s of dt.ss){ const m=planMin(s.cod
 function energyFor(i){ const B=meta.body||{}, kg=trendKg(i), age=(meta.hr&&meta.hr.age)||B.age||null; if(!B.h||!kg||!age) return null;
   const bmr=10*kg+6.25*B.h-5*age+(B.sex==="m"?5:-161), dt=dayType(i), keep=Math.round((bmr*1.45+trainKcal(dt,kg))/50)*50;
   const rate=planRate(i), atGoal=kg<=B.goal+0.3; const full=atGoal?0:Math.min(750,keep*0.25,rate*7700/7);
-  const def=dt.kind==="pitka"?0:dt.kind==="treeni"?full*0.6:full;
-  return {keep, eat:Math.round((keep-def)/50)*50, def:Math.round(def), kind:dt.kind, protein:Math.round(kg*1.6/5)*5, atGoal}; }
+  const trip=tripOn(i), def=trip||dt.kind==="pitka"?0:dt.kind==="treeni"?full*0.6:full;
+  return {keep, eat:Math.round((keep-def)/50)*50, def:Math.round(def), kind:dt.kind, protein:inSprint(i)?Math.max(SPRINT.protein,Math.round(kg*1.6/5)*5):Math.round(kg*1.6/5)*5, atGoal, trip}; }
 const PLATE={
   kevyt:["Kevyt päivä tai lepo","Puolet lautasesta kasviksia, neljännes proteiinia, neljännes täysjyvää tai perunaa. Tänään vaje on suurin: jätä herkut pois, älä ateriat."],
   treeni:["Treenipäivä","Kolmannes kasviksia, kolmannes proteiinia, kolmannes hiilihydraattia. Syö tunnin sisällä treenistä: proteiinia ja hiilihydraattia, esim. rahka ja banaani tai voileipä ja maito."],
@@ -54,10 +54,11 @@ function bodyCardHTML(ti){ const B=meta.body||{};
   const E=energyFor(ti), P=PLATE[(E&&E.kind)||dayType(ti).kind];
   return `<div class="weekhead"><h2>Paino ja ruoka</h2><button class="link" data-bdedit>Muokkaa</button></div>
     <div class="kmbar bd"><div class="lbl"><span><b class="num">${n1(kg)} kg</b> → ${n1(B.goal)} kg</span><span class="pill st-${stt[0]}">${stt[1]}</span></div><div class="track"><div class="fill" style="width:${prog}%"></div></div>
-    <p class="tip">Käyrän mukaan nyt ${n1(pk)} kg · tällä jaksolla noin ${n1(planRate(ti))} kg/vk · BMI ${n1(bmi(kg))}</p></div>
+    <p class="tip">Käyrän mukaan nyt ${n1(pk)} kg · tällä jaksolla noin ${n1(planRate(ti))} kg/vk · BMI ${n1(bmi(kg))}</p>
+    ${(()=>{ const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(!t) return ""; const d=idxOfISO(t.from); return `<p class="tip">🌴 ${t.name} ${fmt(d)}: käyrällä ${n1(planKg(d))} kg, ${d-ti} päivää.${inSprint(ti)?` Sprintti: ${SPRINT.steps.toLocaleString("fi-FI")} askelta, proteiini ${SPRINT.protein} g, ei alkoholia, lihaskunto 3× viikossa.`:""}</p>`; })()}</div>
     ${needW?`<div class="row bdw"><label for="bdW">⚖️ Punnitus${dow(ti)===0?" (maanantai)":""}</label><input id="bdW" inputmode="decimal" placeholder="kg"><button class="btn small primary" data-bdweigh>Tallenna</button></div>`:""}
-    <h3 class="bdh">${P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
-    <p class="tip">${P[1]}</p>
+    <h3 class="bdh">${E&&E.trip?`Matkalla: ${E.trip.name}`:P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
+    <p class="tip">${E&&E.trip?"Ei vajetta matkalla: syö ylläpidon verran, paljon proteiinia, hedelmiä ja vettä. Liiku ja nauti. Paino saa pysyä paikallaan.":P[1]}</p>
     ${E?`<p class="tip">Ylläpito tänään noin ${E.keep.toLocaleString("fi-FI")} kcal${E.def?`, vaje ${E.def} kcal`:", ei vajetta"}. Proteiinia noin ${E.protein} g (4 ateriaa × ${Math.round(E.protein/4/5)*5} g). Arvio on karkea: seuraa trendiä, älä yksittäistä päivää.</p>`:`<p class="tip">Lisää ikä (Muokkaa), niin saat päivän energia-arvion.</p>`}
     <p class="tip">💧 ${waterTip(ti)}</p>
     <p class="tip">${IRON_TIP}</p>`; }

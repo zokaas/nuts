@@ -23,7 +23,7 @@ function sportTip(code,name){ const beach=/beach|ranta|hiekka/i.test(name||"");
 function sportText(code,name,min){ return `${name} ${min} min. ${sportTip(code,name)}`.trim(); }
 /* Siirrettävästä treenistä poistetaan lihaskunto, jos laji hoiti sen. */
 function adjustMoved(was,sp,min=60){ if(!strengthDone(sp,min)||!/lihaskunto/i.test(was[1]||"")) return was;
-  const t=(was[1]||"").replace(/\s*(Heti perään|Perään)\s+lihaskunto[^.]*\.\s*/i," ").replace(/\s*\+\s*lihaskunto [A-D]\.?/i,".").trim();
+  const t=(was[1]||"").replace(/\s*(Heti perään|Perään)\s+lihaskunto[^.]*\.\s*/i," ").replace(/\s*\+\s*lihaskunto [A-E](?: \(\d+ min\))?\.?/i,".").trim();
   return [was[0]==="JL"?"J":was[0]==="TL"?"T":was[0], `${t} Lihaskunto hoitui tällä viikolla lajilla.`.replace(/\.\./g,"."), was[2]]; }
 function isoInput(i){ return isoOfIdx(Math.min(BASE.length-1,Math.max(0,i))); }
 function openEvent(i){ const d=i==null?(selDay==null?T0():selDay):i; $("evName").value=""; $("evFrom").value=isoInput(d); $("evTo").value=""; $("evFrom").min=isoInput(Math.max(0,todayIdx())); $("evFrom").max=$("evTo").max=isoInput(BASE.length-1); $("evTo").min=$("evFrom").value; evKind="note"; syncEvent(); $("evErr").hidden=true; renderEvList(); $("evBg").classList.add("open"); document.body.classList.add("locked"); setTimeout(()=>$("evName").focus(),50); }
