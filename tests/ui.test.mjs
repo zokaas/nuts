@@ -298,3 +298,31 @@ test("ateriarytmi: aamupala ke, la ja su sekä pitkän lenkin aamuna, muuten ens
   assert.match(r[0], /klo 11/); assert.match(r[1], /Aamupala klo 9/); assert.match(r[2], /Aamupala klo 9/); assert.match(r[3], /klo 11/);
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test("Siirrä-arkki: testi vaihtaa paikkaa kevyemmän treenin kanssa, Peru palauttaa", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
+  await page.click("[data-mvopen]");
+  const t = await page.textContent("#mvBody");
+  assert.match(t, /ke 9\.12\..*juoksu \+ lihaskunto siirtyy ti 8\.12\./s);
+  assert.ok(t.indexOf("ke 9.12.") < t.indexOf("la 12.12."), "kevyempi vaihto ennen pitkän lenkin vaihtoa");
+  await page.click("[data-mvto]");
+  assert.deepEqual(await page.evaluate(() => [rawAt(21)[0], rawAt(22)[0]]), ["JL", "X"]);
+  await page.click("#toast button"); await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => [rawAt(21)[0], rawAt(22)[0]]), ["X", "JL"]);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("Mukauta viikko: estetyt päivät, avaintreenit pysyvät, kevyt jää pois, ei kovia peräkkäin", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
+  await page.click("[data-mvweekopen]");
+  await page.click('[data-mvday="22"]'); await page.click('[data-mvday="23"]'); await page.fill("#mvReason", "Kiire");
+  assert.match(await page.textContent("#mvBody"), /Esikatselu/);
+  await page.click("#mvApply");
+  const r = await page.evaluate(() => [20, 21, 22, 23, 24, 25, 26].map(i => rawAt(i)));
+  assert.equal(r[2][0], "L"); assert.match(r[2][1], /Kiire: ei treeniä/); assert.equal(r[3][0], "L");
+  assert.equal(r[1][0], "X"); assert.equal(r[5][0], "P");
+  assert.ok(r.some(x => x[0] === "JL"), "juoksu + lihaskunto siirtyi viikolle");
+  const hard = r.map(x => ["P", "X"].includes(x[0])); for (let k = 1; k < hard.length; k++) assert.ok(!(hard[k] && hard[k - 1]));
+  assert.ok(await page.evaluate(() => isMeno(22)), "estetty päivä toimii kuin meno");
+  assert.deepEqual(errors, []); await ctx.close();
+});
