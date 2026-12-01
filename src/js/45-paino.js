@@ -13,9 +13,17 @@ function trendKg(i){ const ws=weighIns(i); if(!ws.length) return (meta.body&&met
   const r=ws.filter(([j])=>j>last-14); return r.reduce((s,[,kg])=>s+kg,0)/r.length; }
 function lossWeight(d){ if(tripOn(d)) return 0; return PHASE_LOSS[PHASE(Math.min(36,Math.max(1,weekOf(d))))]??0; }
 /* Suunniteltu paino päivänä i: aloituksesta tavoitteeseen Nutsin päivään, vaiheiden painoilla. */
-function planKg(i){ const B=meta.body; if(!bodyReady()) return null; const s0=idxOfISO(B.start.date), k0=B.start.kg, g=B.goal; if(i<=s0) return k0; const end=NUTS;
-  let tot=0, acc=0; for(let d=s0+1; d<=end; d++){ const w=lossWeight(d); tot+=w; if(d<=i) acc+=w; }
-  return tot? k0-(k0-g)*Math.min(1,acc/tot) : g; }
+/* Matkatavoite (käyttäjän toive 1.12.2026: sovellus kiristää). Käyrä tähtää matkan lähtöpäivään enintään PUSH_RATE kg/vk,
+   matkalla tasainen, sen jälkeen jatkuu vaiheistettuna kohti päätavoitetta. Turvarajat: EAT_FLOOR ja pitkien päivien ylläpito. */
+const PUSH_RATE=1.0, EAT_FLOOR=1400;
+function tripAnchor(){ const B=meta.body; if(!bodyReady()||!B.tripGoal) return null; const t=TRIPS[0]; if(!t) return null; const s0=idxOfISO(B.start.date), d=idxOfISO(t.from), e=idxOfISO(t.to);
+  if(d<=s0) return null; const kg=Math.max(B.tripGoal, B.start.kg-PUSH_RATE*(d-s0)/7); return {d,e,kg,capped:kg>B.tripGoal+0.05}; }
+function curveSeg(from,kFrom,i){ const g=meta.body.goal; if(i<=from) return kFrom; let tot=0, acc=0; for(let d=from+1; d<=NUTS; d++){ const w=lossWeight(d); tot+=w; if(d<=i) acc+=w; }
+  return tot? kFrom-(kFrom-g)*Math.min(1,acc/tot) : g; }
+function planKg(i){ const B=meta.body; if(!bodyReady()) return null; const s0=idxOfISO(B.start.date), k0=B.start.kg; if(i<=s0) return k0;
+  const T=tripAnchor(); if(T&&T.kg<curveSeg(s0,k0,T.d)){ if(i<=T.d) return k0-(k0-T.kg)*(i-s0)/(T.d-s0); if(i<=T.e) return T.kg; return curveSeg(T.e,T.kg,i); }
+  return curveSeg(s0,k0,i); }
+const pushOn=i=>{ const T=tripAnchor(); return !!(T&&i<T.d); };
 function planRate(i){ const B=meta.body; if(!bodyReady()) return 0; const p0=planKg(i), p1=planKg(i+7); return Math.max(0,p0-p1); }
 function bmi(kg){ const h=(meta.body||{}).h; return h&&kg?kg/((h/100)**2):null; }
 /* Toteutunut laskuvauhti kg/vk viimeisten noin 3 viikon punnituksista. */
@@ -30,9 +38,10 @@ function trainKcal(dt,kg){ let k=0; for(const s of dt.ss){ const m=planMin(s.cod
 /* Energia-arvio: Mifflin–St Jeor × 1,45 (8000–10 000 askelta päivässä, varovainen arvio) + treenit. Vaje päivätyypin ja vaiheen mukaan. */
 function energyFor(i){ const B=meta.body||{}, kg=trendKg(i), age=(meta.hr&&meta.hr.age)||B.age||null; if(!B.h||!kg||!age) return null;
   const bmr=10*kg+6.25*B.h-5*age+(B.sex==="m"?5:-161), dt=dayType(i), keep=Math.round((bmr*1.45+trainKcal(dt,kg))/50)*50;
-  const rate=planRate(i), atGoal=kg<=B.goal+0.3; const full=atGoal?0:Math.min(750,keep*0.25,rate*7700/7);
+  const rate=planRate(i), atGoal=kg<=B.goal+0.3; const push=pushOn(i), full=atGoal?0:Math.min(push?1000:750,keep*(push?0.35:0.25),rate*7700/7);
   const trip=tripOn(i), def=trip||dt.kind==="pitka"?0:dt.kind==="treeni"?full*0.6:full;
-  return {keep, eat:Math.round((keep-def)/50)*50, def:Math.round(def), kind:dt.kind, protein:inSprint(i)?Math.max(SPRINT.protein,Math.round(kg*1.6/5)*5):Math.round(kg*1.6/5)*5, atGoal, trip}; }
+  const eat=Math.max(EAT_FLOOR,Math.round((keep-def)/50)*50);
+  return {keep, eat, def:Math.round(keep-eat>0?keep-eat:0), push, kind:dt.kind, protein:inSprint(i)?Math.max(SPRINT.protein,Math.round(kg*1.6/5)*5):Math.round(kg*1.6/5)*5, atGoal, trip}; }
 const PLATE={
   kevyt:["Kevyt päivä tai lepo","Puolet lautasesta kasviksia, neljännes proteiinia, neljännes täysjyvää tai perunaa. Tänään vaje on suurin: jätä herkut pois, älä ateriat."],
   treeni:["Treenipäivä","Kolmannes kasviksia, kolmannes proteiinia, kolmannes hiilihydraattia. Syö tunnin sisällä treenistä: proteiinia ja hiilihydraattia, esim. rahka ja banaani tai voileipä ja maito."],
@@ -79,10 +88,10 @@ function waterTip(i){ const mins=dayType(i).mins; return `Vettä tänään noin 
 function renderBodyCard(ti){ const el=$("bodyCard"); if(!el) return; el.hidden=ti<FIRST-1||ti>NUTS+14; if(el.hidden) return; el.innerHTML=bodyCardHTML(ti); }
 
 function weightWarnings(ti){ if(!bodyReady()) return []; const out=[], r=actualRate(ti), kg=trendKg(ti), B=meta.body;
-  if(r!=null&&r>Math.max(MAX_RATE,kg*0.01)) out.push({level:"warn",title:"Paino laskee liian nopeasti",detail:`Noin ${n1(r)} kg viikossa. Syö treenipäivinä enemmän: liian suuri vaje heikentää palautumista, vastustuskykyä ja raudan riittävyyttä.`});
+  if(r!=null&&r>(pushOn(ti)?Math.max(1.2,kg*0.015):Math.max(MAX_RATE,kg*0.01))) out.push({level:"warn",title:"Paino laskee liian nopeasti",detail:`Noin ${n1(r)} kg viikossa. Syö treenipäivinä enemmän: liian suuri vaje heikentää palautumista, vastustuskykyä ja raudan riittävyyttä.`});
   if(meta.sick&&!meta.sick.to) out.push({level:"info",title:"Sairaana ei vajetta",detail:"Syö ylläpidon verran, kunnes olet terve. Paino ehtii myöhemmin."});
   const ws=weighIns(ti); if(ws.length>=3&&ti-ws[0][0]>=28){ const pk=planKg(ti); if(kg-pk>1.5&&!["Kisaspesifi","Kevennys"].includes(PHASE(weekOf(ti)))) out.push({level:"info",title:"Paino jää käyrästä",detail:`Trendi ${n1(kg)} kg, käyrä ${n1(pk)} kg. Vähennä kevyinä päivinä noin 150 kcal (esim. yksi välipala tai herkku) ja pidä 8000 askelta. Älä kiristä treenipäivinä.`}); }
-  { const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(t&&B.tripGoal&&dow(ti)===0){ const d=idxOfISO(t.from), need=(kg-B.tripGoal)/Math.max(1,(d-ti)/7); if(need>MAX_RATE) out.push({level:"info",title:`${t.name}-tavoite ${n1(B.tripGoal)} kg`,detail:`Vaatisi noin ${n1(need)} kg viikossa, turvallinen vauhti on enintään ${n1(MAX_RATE)}. Älä kiristä vajetta: alkuviikkojen nestehukka voi tuoda osan, loput tulee matkan jälkeen.`}); } }
+  { const T=tripAnchor(); if(T&&ti<T.d&&dow(ti)===0){ const t=TRIPS[0]; out.push({level:"info",title:`${t.name}-tavoite ${n1(B.tripGoal)} kg`,detail:T.capped?`Käyrä on kiristetty enimmäisvauhtiin ${n1(PUSH_RATE)} kg/vk: lähdössä ${n1(T.kg)} kg. Loppu ${n1(B.tripGoal)} kg:aan voi tulla nesteen lähdöstä. Kevyinä päivinä syödään vähintään ${EAT_FLOOR} kcal, pitkien lenkkien päivinä ylläpito.`:`Käyrä tähtää ${n1(B.tripGoal)} kg:aan lähtöpäivänä.`}); } }
   if(["Kisaspesifi","Kevennys"].includes(PHASE(weekOf(ti)))&&kg>B.goal+0.3&&dow(ti)===0) out.push({level:"info",title:"Kisajakso: palautuminen ensin",detail:"Nyt vaje on pieni. Jos tavoitepaino ei täyty Nutsiin mennessä, jatka pudotusta kisan jälkeen."});
   return out; }
 

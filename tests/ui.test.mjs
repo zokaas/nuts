@@ -351,6 +351,9 @@ test("matkan painotavoite: näkyy kortissa käyrän rinnalla, liian nopea vauhti
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdT", "74"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
   assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: tavoite 74 kg, käyrä \d+,\d kg/);
   const w = await page.evaluate(() => weightWarnings(todayIdx()));
-  assert.ok(w.some(x => /Costa Rica-tavoite 74 kg/.test(x.title) && /viikossa/.test(x.detail)), JSON.stringify(w));
+  assert.ok(w.some(x => /Costa Rica-tavoite 74 kg/.test(x.title) && /kiristetty enimmäisvauhtiin 1 kg\/vk/.test(x.detail)), JSON.stringify(w));
+  const k = await page.evaluate(() => [planKg(idxOfISO("2027-01-05")), planKg(idxOfISO("2027-01-20")), energyFor(idxOfISO("2026-12-08")).eat, energyFor(idxOfISO("2026-12-12")).def]);
+  assert.ok(Math.abs(k[0] - (80 - 29 / 7)) < 0.05, "käyrä kiristyy 1 kg/vk lähtöön asti: " + k[0]); assert.equal(k[0], k[1], "matkalla tasainen");
+  assert.ok(k[2] >= 1400, "kalorilattia"); assert.equal(k[3], 0, "pitkän lenkin päivänä ei vajetta");
   assert.deepEqual(errors, []); await ctx.close();
 });
