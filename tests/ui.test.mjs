@@ -158,7 +158,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 14); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 15); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -281,7 +281,7 @@ test("ohjelmassa lihaskunto 2×/vk peruskaudella eikä peräkkäisinä päivinä
 test("Costa Rica -sprintti: 10 000 askelta ja sprinttitavat 4.1. asti, matkalla ei vajetta, E-paketti ohjelmassa", async () => {
   const { page, errors, ctx } = await open({ date: "2026-12-02T08:00:00" });
   const r = await page.evaluate(() => [stepGoal(idxOfISO("2026-12-02")), stepGoal(idxOfISO("2027-01-10")), habits().some(h => h.id === "alko"), habits().some(h => h.id === "prot"), !!STRENGTH.E]);
-  assert.deepEqual(r, [10000, 10000, true, true, true]);
+  assert.deepEqual(r, [10000, 10000, false, false, true]);
   assert.match(await page.textContent("#habits"), /10\s000 askelta/);
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
   assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: \d+,\d kg, \d+ pv/);

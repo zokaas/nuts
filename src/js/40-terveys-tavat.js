@@ -27,6 +27,7 @@ const HABIT_V10=[{id:"portaat",ic:"🪜",name:"Portaat aina hissin sijaan",when:
 /* PERUTTU 29.11.2026 (käyttäjä ei ostanut valmistetta, migraatio 13 poistaa). Kuukauden alkuvauhti: kuitutabletit 2×2/pv kahden rasvaisimman aterian lopussa 30.11.–31.12., arvio 1.1. */
 const HABIT_V11=[{id:"kuitu",ic:"💊",name:"Kuitutabletit: 2 kpl kahden rasvaisimman aterian lopussa",when:"päivä",note:"Jokaisen annoksen kanssa vähintään 2,5 dl vettä. Ei lohi- tai öljysalaattiaterialla (sitoo vitamiinit ja omega-3:n). D-vitamiini aamulla erikseen.",sched:[{from:"2026-11-30",to:"2026-12-31",days:"all"}]},
   {id:"kuitu_arvio",ic:"⚖️",name:"Arvioi: jatkuuko painon trendi käyrällä ilman kuitutabletteja?",task:true,when:"päivä",note:"Katso Analyysi → Vointi → Paino. Jos käyrällä, tabletteja ei tarvita.",sched:[{from:"2027-01-01",to:"2027-01-10",days:"all"}]}];
+/* POISTETTU 1.12.2026 (käyttäjän pyyntö, migraatio 15): sprintin tavat. Säännöt pysyvät, proteiini näkyy ruokakortissa. */
 const HABIT_V14=[{id:"alko",ic:"🚫",name:"Ei alkoholia",when:"päivä",sched:[{from:"2026-11-30",to:"2027-01-04",days:"all"}]},
   {id:"prot",ic:"🍗",name:"Proteiinia 130 g",when:"päivä",note:"Noin 30 g jokaisella aterialla",sched:[{from:"2026-11-30",to:"2027-01-04",days:"all"}]}];
 const HABIT_DEFAULT=[
@@ -34,8 +35,8 @@ const HABIT_DEFAULT=[
   {id:"pesu",ic:"🧴",name:"Hiustenpesu",when:"päivä",week:2,sched:[
     {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (vk 1–4)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
-  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10, ...HABIT_V14];
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=14; persist(); }
+  ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10];
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=15; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -52,7 +53,8 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
   if((meta.habMig||0)<11){ for(const h of HABIT_V11) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=11; persist(); }
   if((meta.habMig||0)<12){ const k=meta.habits.find(x=>x.id==="kuitu"), d=HABIT_V11[0]; if(k){ k.name=d.name; k.note=d.note; } meta.habMig=12; persist(); }
   if((meta.habMig||0)<13){ meta.habits=meta.habits.filter(x=>x.id!=="kuitu"&&x.id!=="kuitu_arvio"); meta.habMig=13; persist(); }
-  if((meta.habMig||0)<14){ for(const h of HABIT_V14) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=14; persist(); } return meta.habits.filter(h=>!h.off); }
+  if((meta.habMig||0)<14){ for(const h of HABIT_V14) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=14; persist(); }
+  if((meta.habMig||0)<15){ meta.habits=meta.habits.filter(x=>x.id!=="alko"&&x.id!=="prot"); meta.habMig=15; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;
