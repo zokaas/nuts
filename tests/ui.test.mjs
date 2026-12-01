@@ -241,13 +241,13 @@ test("verikokeen kontrollimuistutus helmikuussa, poistuu kun arvot kirjattu", as
   assert.deepEqual(errors, []); await ctx.close();
 });
 
-test("askeltavoite (sprintissä 12 000): uusi tapa, kuittautuu Intervals-askelista ja näyttää määrän", async () => {
+test("askeltavoite 10 000: uusi tapa, kuittautuu Intervals-askelista ja näyttää määrän", async () => {
   const { page, errors, ctx } = await open({ logs: { "2026-11-30": { status: "note", type: "J", flags: [], note: "", steps: 12400 } } });
   assert.ok(await page.evaluate(() => habits().some(h => h.id === "askel")));
   assert.ok(await page.evaluate(() => habDone("askel", todayIdx())));
-  assert.match(await page.textContent("#habits"), /12\s000 askelta/); assert.match(await page.textContent("#habits"), /Portaat aina/); assert.doesNotMatch(await page.textContent("#habits"), /Kuitutabletit/);
+  assert.match(await page.textContent("#habits"), /10\s000 askelta/); assert.match(await page.textContent("#habits"), /Portaat aina/); assert.doesNotMatch(await page.textContent("#habits"), /Kuitutabletit/);
   await page.evaluate(() => { logs["2026-11-30"].steps = 5300; render(); });
-  assert.match(await page.textContent("#habits"), /5\s300 \/ 12\s000 askelta/);
+  assert.match(await page.textContent("#habits"), /5\s300 \/ 10\s000 askelta/);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -276,16 +276,23 @@ test("ohjelmassa lihaskunto 2×/vk peruskaudella eikä peräkkäisinä päivinä
   assert.deepEqual(errors, []); await ctx.close();
 });
 
-test("Costa Rica -sprintti: 12 000 askelta ja sprinttitavat 4.1. asti, matkalla ei vajetta, E-paketti ohjelmassa", async () => {
+test("Costa Rica -sprintti: 10 000 askelta ja sprinttitavat 4.1. asti, matkalla ei vajetta, E-paketti ohjelmassa", async () => {
   const { page, errors, ctx } = await open({ date: "2026-12-02T08:00:00" });
   const r = await page.evaluate(() => [stepGoal(idxOfISO("2026-12-02")), stepGoal(idxOfISO("2027-01-10")), habits().some(h => h.id === "alko"), habits().some(h => h.id === "prot"), !!STRENGTH.E]);
-  assert.deepEqual(r, [12000, 10000, true, true, true]);
-  assert.match(await page.textContent("#habits"), /12\s000 askelta/);
+  assert.deepEqual(r, [10000, 10000, true, true, true]);
+  assert.match(await page.textContent("#habits"), /10\s000 askelta/);
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
   assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: käyrällä \d+,\d kg/);
   const e = await page.evaluate(() => [energyFor(idxOfISO("2027-01-07")), energyFor(idxOfISO("2026-12-03")), planKg(idxOfISO("2027-01-05")) - planKg(idxOfISO("2027-01-24"))]);
   assert.equal(e[0].def, 0); assert.ok(e[0].trip); assert.equal(e[1].protein, 130); assert.ok(Math.abs(e[2]) < 0.01, "matkalla käyrä ei laske");
   const n = await page.evaluate(() => { const out = []; for (let w = 4; w <= 7; w++) { const a = (w - 1) * 7 - 1; let k = 0; for (let i = a; i <= a + 6; i++) if (/lihaskunto|Tribe|kuntopiiri/i.test(BASE[i][1]) || ["K", "SA", "T"].includes(BASE[i][0])) k++; out.push(k); } return out; });
   assert.ok(n.every(k => k >= 3), n.join(","));
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("ateriarytmi: aamupala ke, la ja su sekä pitkän lenkin aamuna, muuten ensimmäinen ateria klo 11", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-01T08:00:00" });
+  const r = await page.evaluate(() => ["2026-12-01", "2026-12-02", "2026-12-05", "2026-12-07"].map(d => mealPlan(idxOfISO(d), null)));
+  assert.match(r[0], /klo 11/); assert.match(r[1], /Aamupala klo 9/); assert.match(r[2], /Aamupala klo 9/); assert.match(r[3], /klo 11/);
   assert.deepEqual(errors, []); await ctx.close();
 });

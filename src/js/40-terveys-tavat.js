@@ -12,8 +12,8 @@ const HABIT_V6=[
   {id:"jalat",ic:"🦶",name:"Jalkahoito",when:"päivä",sched:[{from:"2026-11-23",days:{6:{n:"kynnet lyhyiksi, kovettumat kevyesti raspilla"}}}]}];
 /* Askeltavoite (käyttäjän päätös 23.11.2026, nostettu 29.11.2026): vähintään 10 000 askelta joka päivä. Kuittautuu itsestään, kun Intervals.icu tuo askeleet. */
 const STEP_GOAL=10000;
-/* Costa Rica -sprintti (päätös 1.12.2026): 30.11.–4.1. askeleet 12 000, proteiini 130 g, ei alkoholia, lihaskunto 3×/vk (paketti E). Matka 5.–24.1.: ei vajetta. */
-const SPRINT={from:"2026-11-30",to:"2027-01-04",name:"Costa Rica",steps:12000,protein:130};
+/* Costa Rica -sprintti (päätös 1.12.2026): 30.11.–4.1. askeleet 10 000 (12 000 todettiin epärealistiseksi 1.12.), proteiini 130 g, ei alkoholia, lihaskunto 3×/vk (paketti E). Matka 5.–24.1.: ei vajetta. */
+const SPRINT={from:"2026-11-30",to:"2027-01-04",name:"Costa Rica",steps:10000,protein:130};
 const TRIPS=[{from:"2027-01-05",to:"2027-01-24",name:"Costa Rica"}];
 const inSprint=i=>i>=idxOfISO(SPRINT.from)&&i<=idxOfISO(SPRINT.to);
 const tripOn=i=>TRIPS.find(t=>i>=idxOfISO(t.from)&&i<=idxOfISO(t.to))||null;

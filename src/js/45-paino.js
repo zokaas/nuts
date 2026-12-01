@@ -37,6 +37,11 @@ const PLATE={
   kevyt:["Kevyt päivä tai lepo","Puolet lautasesta kasviksia, neljännes proteiinia, neljännes täysjyvää tai perunaa. Tänään vaje on suurin: jätä herkut pois, älä ateriat."],
   treeni:["Treenipäivä","Kolmannes kasviksia, kolmannes proteiinia, kolmannes hiilihydraattia. Syö tunnin sisällä treenistä: proteiinia ja hiilihydraattia, esim. rahka ja banaani tai voileipä ja maito."],
   pitka:["Pitkä tai kova treeni","Ei vajetta tänään. Aamupala 2–3 h ennen. Yli 75 min lenkillä 30–60 g hiilihydraattia tunnissa, ja heti perään palautusateria. Tankkaus on myös vatsan harjoittelua Nutsia varten."]};
+/* Ateriarytmi (päätös 1.12.2026): aamupala ke, la, su (dow 2, 5, 6); muina päivinä ensimmäinen ateria klo 11. Pitkän lenkin aamuna aina aamupala. */
+const BREAKFAST_DOW=[2,5,6];
+function mealPlan(i,E){ const dt=dayType(i), bf=BREAKFAST_DOW.includes(dow(i)), long=dt.ss.some(s=>["P","R"].includes(s.code)||planMin(s.code,s.text)>=75), prot=E?E.protein:120;
+  if(bf||long) return `🕘 Aamupala klo 9 (noin ${Math.round(prot/4/5)*5} g proteiinia), lounas klo 12–13, välipala klo 15–16, päivällinen klo 18–19.${!bf&&long?" Pitkän lenkin aamu: syö 2–3 h ennen lenkkiä.":""}`;
+  return `🕚 Ei aamupalaa tänään: ensimmäinen ateria klo 11 (noin ${Math.round(prot/3/5)*5} g proteiinia), välipala klo 15, päivällinen klo 18–19, iltapala tarvittaessa. Kahvi aamulla käy.`; }
 const IRON_TIP="Rautaa: punainen liha 2–3 kertaa viikossa, kala, kananmuna, palkokasvit ja täysjyvä. C-vitamiini (marjat, paprika) samalla aterialla auttaa imeytymistä, kahvi ja tee vasta tunnin päästä.";
 
 function bodyCardHTML(ti){ const B=meta.body||{};
@@ -59,6 +64,7 @@ function bodyCardHTML(ti){ const B=meta.body||{};
     ${needW?`<div class="row bdw"><label for="bdW">⚖️ Punnitus${dow(ti)===0?" (maanantai)":""}</label><input id="bdW" inputmode="decimal" placeholder="kg"><button class="btn small primary" data-bdweigh>Tallenna</button></div>`:""}
     <h3 class="bdh">${E&&E.trip?`Matkalla: ${E.trip.name}`:P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
     <p class="tip">${E&&E.trip?"Ei vajetta matkalla: syö ylläpidon verran, paljon proteiinia, hedelmiä ja vettä. Liiku ja nauti. Paino saa pysyä paikallaan.":P[1]}</p>
+    ${E&&E.trip?"":`<p class="tip">${mealPlan(ti,E)}</p>`}
     ${E?`<p class="tip">Ylläpito tänään noin ${E.keep.toLocaleString("fi-FI")} kcal${E.def?`, vaje ${E.def} kcal`:", ei vajetta"}. Proteiinia noin ${E.protein} g (4 ateriaa × ${Math.round(E.protein/4/5)*5} g). Arvio on karkea: seuraa trendiä, älä yksittäistä päivää.</p>`:`<p class="tip">Lisää ikä (Muokkaa), niin saat päivän energia-arvion.</p>`}
     <p class="tip">💧 ${waterTip(ti)}</p>
     <p class="tip">${IRON_TIP}</p>`; }
