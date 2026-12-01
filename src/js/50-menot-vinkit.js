@@ -54,16 +54,16 @@ function saveEvent(){ const name=$("evName").value.trim().slice(0,60); const a=i
   if(evKind==="off") for(let i=a;i<=z;i++) if(rawAt(i)[0]==="R") return err("Kisapäivää ei voi merkitä lepopäiväksi. Valitse Muistutus.");
   const min=evMinVal();
   if(evKind==="sport") for(let i=a;i<=z;i++) if(rawAt(i)[0]==="R") return err("Kisapäivää ei voi korvata toisella lajilla. Valitse Muistutus.");
-  const single=a===z, was=rawAt(a);
+  const single=a===z, was=rawAt(a), prevEv={}; for(let i=a;i<=z;i++) prevEv[isoOfIdx(i)]=edits[isoOfIdx(i)];
   for(let i=a;i<=z;i++){ const d=isoOfIdx(i), r=rawAt(i);
     if(evKind==="note") edits[d]={code:r[0],text:r[1],note:r[2]&&!r[2].includes(name)?`${name} · ${r[2]}`:name,ev:{name,kind:"note"}};
     else if(evKind==="sport") edits[d]={code:evSport,text:sportText(evSport,name,min),note:name,ev:{name,kind:"sport",sp:evSport,min}};
     else edits[d]={code:"L",text:`${name}: ei treeniä.`,note:name,ev:{name,kind:"off"}}; }
   persist(); closeEvent();
-  if(evKind==="off"&&single&&was[0]!=="L"){ render(); openEditor(isoOfIdx(a)); showMoveSuggest(a,was,name); return; }
+  if(evKind==="off"&&single&&was[0]!=="L"&&was[0]!=="R"){ render(); openDisplaced(a,was,{},name,prevEv); return; }
   if(evKind==="sport"&&single){ const need=coverNeed(a,was,evSport);
     if(need&&min>=need){ edits[isoOfIdx(a)].covers="J"; persist(); render(); toast(`Kevyt lenkki hoidettu lajilla: ${name} (${fmt(a)}).`); return; }
-    if(RUN.has(was[0])||["P","X"].includes(was[0])){ render(); openEditor(isoOfIdx(a)); showMoveSuggest(a,adjustMoved(was,evSport,min),name,{sport:evSport,impact:impactful(evSport,min)}); return; } }
+    if(RUN.has(was[0])||["P","X"].includes(was[0])){ render(); openDisplaced(a,adjustMoved(was,evSport,min),{impact:impactful(evSport,min)},name,prevEv); return; } }
   render(); toast(`Lisätty: ${name}${single?` (${fmt(a)})`:` (${fmt(a)} – ${fmt(z)})`}.`);
 }
 $("evSave").onclick=saveEvent; $("evCancel").onclick=closeEvent; $("evX").onclick=closeEvent;

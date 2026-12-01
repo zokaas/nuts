@@ -169,8 +169,8 @@ test("Muu liikunta -meno: laji korvaa juoksun, juoksu siirtyy ehdotettuun päiv�
   await page.fill("#evName", "Firman beachvolley"); await page.click("[data-evk=sport]"); await page.click("[data-evsp=PA]"); await page.fill("#evMin", "90");
   assert.match(await page.textContent("#evInfo"), /Juoksu siirtyy.*Lihaskunto hoituu lajilla/);
   await page.click("#evSave"); await page.waitForTimeout(200);
-  assert.match(await page.textContent("#peSuggest"), /ma 14\.12\.: sali \/ lihaskunto jää pois/);
-  await page.click("#peSuggest [data-moveto]"); await page.waitForTimeout(200);
+  assert.match(await page.textContent("#mvBody"), /ma 14\.12\.\s*sali \/ lihaskunto jää pois/);
+  await page.click("#mvBody [data-mvdisp]"); await page.waitForTimeout(200);
   const r = await page.evaluate(() => [rawAt(27), rawAt(28)]);
   assert.equal(r[1][0], "PA"); assert.match(r[1][1], /90 min.*akillesjänne/);
   assert.equal(r[0][0], "J"); assert.doesNotMatch(r[0][1], /[Pp]erään lihaskunto/); assert.match(r[0][1], /Lihaskunto hoitui/);
@@ -301,7 +301,7 @@ test("ateriarytmi: aamupala ke, la ja su sekä pitkän lenkin aamuna, muuten ens
 
 test("Siirrä-arkki: testi vaihtaa paikkaa kevyemmän treenin kanssa, Peru palauttaa", async () => {
   const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
-  await page.click("[data-mvopen]");
+  await page.click("[data-mvmenu]"); await page.click('[data-mvgo="one"]');
   const t = await page.textContent("#mvBody");
   assert.match(t, /ke 9\.12\..*juoksu \+ lihaskunto siirtyy ti 8\.12\./s);
   assert.ok(t.indexOf("ke 9.12.") < t.indexOf("la 12.12."), "kevyempi vaihto ennen pitkän lenkin vaihtoa");
@@ -314,9 +314,9 @@ test("Siirrä-arkki: testi vaihtaa paikkaa kevyemmän treenin kanssa, Peru palau
 
 test("Mukauta viikko: estetyt päivät, avaintreenit pysyvät, kevyt jää pois, ei kovia peräkkäin", async () => {
   const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
-  await page.click("[data-mvweekopen]");
+  await page.click("[data-mvweekmenu]"); await page.click('[data-mvgo="week"]');
   await page.click('[data-mvday="22"]'); await page.click('[data-mvday="23"]'); await page.fill("#mvReason", "Kiire");
-  assert.match(await page.textContent("#mvBody"), /Esikatselu/);
+  assert.match(await page.textContent("#mvBody"), /Näin viikko muuttuu/);
   await page.click("#mvApply");
   const r = await page.evaluate(() => [20, 21, 22, 23, 24, 25, 26].map(i => rawAt(i)));
   assert.equal(r[2][0], "L"); assert.match(r[2][1], /Kiire: ei treeniä/); assert.equal(r[3][0], "L");
@@ -324,5 +324,33 @@ test("Mukauta viikko: estetyt päivät, avaintreenit pysyvät, kevyt jää pois,
   assert.ok(r.some(x => x[0] === "JL"), "juoksu + lihaskunto siirtyi viikolle");
   const hard = r.map(x => ["P", "X"].includes(x[0])); for (let k = 1; k < hard.length; k++) assert.ok(!(hard[k] && hard[k - 1]));
   assert.ok(await page.evaluate(() => isMeno(22)), "estetty päivä toimii kuin meno");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("Muuta → Teen jotain muuta: laji korvaa testin, testi saa uuden päivän samasta arkista, Peru palauttaa kaiken", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
+  await page.click("[data-mvmenu]");
+  assert.match(await page.textContent("#mvBody"), /Siirrä toiselle päivälle.*Teen jotain muuta.*En ehdi/s);
+  await page.click('[data-mvgo="sport"]'); await page.click('[data-mvsp="PA"]'); await page.fill("#mvMin", "90");
+  assert.match(await page.textContent("#mvSpInfo"), /Testi siirtyy toiselle päivälle/);
+  await page.click("#mvApply");
+  assert.match(await page.textContent("#mvTitle"), /Minne testi/);
+  const first = await page.getAttribute("#mvBody [data-mvdisp]", "data-mvdisp");
+  assert.notEqual(+first, 22, "ei juoksua lajin jälkeisenä päivänä ensimmäisenä");
+  await page.click("#mvBody [data-mvdisp]");
+  const r = await page.evaluate((f) => [rawAt(21)[0], rawAt(+f)[0]], first);
+  assert.deepEqual(r, ["PA", "X"]);
+  await page.click("#toast button"); await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate((f) => [rawAt(21)[0], rawAt(+f)[0] !== "X"], first), ["X", true]);
+  assert.equal(await page.locator("#today [data-swap], #week [data-swap], #week [data-addev], #today [data-mvopen]").count(), 0, "vanhat reitit poissa näkymistä");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("matkan painotavoite: näkyy kortissa käyrän rinnalla, liian nopea vauhti kerrotaan maanantaisin", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-07T08:00:00" });
+  await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdT", "74"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
+  assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: tavoite 74 kg, käyrä \d+,\d kg/);
+  const w = await page.evaluate(() => weightWarnings(todayIdx()));
+  assert.ok(w.some(x => /Costa Rica-tavoite 74 kg/.test(x.title) && /viikossa/.test(x.detail)), JSON.stringify(w));
   assert.deepEqual(errors, []); await ctx.close();
 });

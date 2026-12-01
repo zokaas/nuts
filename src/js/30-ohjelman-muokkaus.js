@@ -25,65 +25,15 @@ function buildBase(){
 function planEditUI(s){
   if(s.moved){ $("planEdit").hidden=true; return; } $("planEdit").hidden=false; $("planEdit").open=false;
   const i=s.idx, raw=rawAt(i);
+  $("peText").value=raw[1]||"";
   $("peType").innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===raw[0]?" selected":""}>${v.l}</option>`).join("");
-  $("peText").value=raw[1]||""; $("peEvent").value="";
-  const opts=[]; for(let j=Math.max(0,i-6);j<=Math.min(PLAN.length-1,i+6);j++){ if(j===i||j<todayIdx()) continue; const r=rawAt(j); opts.push(`<option value="${j}">${fmt(j)} · ${TYPES[r[0]].l}</option>`); }
-  $("peSwap").innerHTML=opts.join(""); $("peSwapRow").hidden=!opts.length;
   $("peReset").hidden=!edits[isoOfIdx(i)];
 }
 function afterPlanEdit(msg){ persist(); closeEditor(); render(); toast(msg); }
 $("peSave").onclick=()=>{ const i=edit.idx; const code=$("peType").value, text=$("peText").value.trim().slice(0,300); edits[isoOfIdx(i)]={code,text,note:rawAt(i)[2]}; afterPlanEdit("Päivän ohjelma päivitetty."); };
-$("peSwapBtn").onclick=()=>{ const i=edit.idx, j=+$("peSwap").value; if(isNaN(j)) return; const A=rawAt(i), B=rawAt(j); edits[isoOfIdx(i)]={code:B[0],text:B[1],note:B[2]}; edits[isoOfIdx(j)]={code:A[0],text:A[1],note:A[2]}; afterPlanEdit(`Treenit vaihdettu: ${fmt(i)} ↔ ${fmt(j)}.`); };
 function isHardRaw(r){ return ["P","X","R"].includes(r[0]) || (RUN.has(r[0]) && hasIntensity(r[1])); }
 function isMeno(j){ const e=edits[isoOfIdx(j)]; return !!(e && e.code==="L" && e.note && /ei treeniä/.test(e.text||"")); }
-function suggestSlots(i, moved, ctx={}){
-  const [a,z]=weekRange(weekOf(i)); const out=[]; const hard=isHardRaw(moved);
-  for(let j=a;j<=z&&j<PLAN.length;j++){
-    if(j===i||j<todayIdx()||isMeno(j)) continue; const r=rawAt(j);
-    if(["R","X","P"].includes(r[0])) continue;
-    if(r[0]==="L" && r[1]) continue; // tarkoituksellinen lepo: matka, juhlat, darra, palautus
-    if(hard && isHardRaw(r)) continue;
-    let score, what;
-    /* Muu liikunta lisää jo kuormaa: silloin juoksu korvaa mieluummin tukilajin kuin vie lepopäivän. */
-    if(LIGHT.has(r[0])&&/reissu|matka/i.test(r[1]||"")) continue; // matkapäivän kävely ei ole vapaa päivä
-    if(r[0]==="L"||LIGHT.has(r[0])){ score=ctx.sport?2:3; what=r[0]==="L"?"lepopäivä":`${TYPES[r[0]].l.toLowerCase()} jää pois`; }
-    else if(!RUN.has(r[0])){ score=(ctx.sport?3:2)-(["SA","K","RF"].includes(r[0])?1.5:0); what=`${TYPES[r[0]].l.toLowerCase()} jää pois`; } // lihaskuntopäivää ei korvata ensimmäisenä
-    else if(moved[0]==="P"||hard){ score=1; what=`${TYPES[r[0]].l.toLowerCase()} korvautuu`; }
-    else continue;
-    const why=[];
-    if(hard){ for(const n of [j-1,j+1]){ if(n<0||n>=PLAN.length||n===i) continue; if(isHardRaw(rawAt(n))){ score-=2; why.push(`kova treeni ${n<j?"edellisenä":"seuraavana"} päivänä`); } } }
-    if(!RUN.has(moved[0]) && j+1<PLAN.length && rawAt(j+1)[0]==="P"){ score-=1.5; why.push("pitkä lenkki seuraavana päivänä"); }
-    if(RUN.has(moved[0]) && j-1>=0 && j-1!==i && rawAt(j-1)[0]==="P"){ score-=0.5; why.push("päivä pitkän lenkin jälkeen"); }
-    if(RUN.has(moved[0]) && moved[0]!=="P" && j+1<PLAN.length && rawAt(j+1)[0]==="P"){ score-=1; why.push("pitkä lenkki seuraavana päivänä"); }
-    if(ctx.impact&&j===i+1){ score-=2; why.push("jalat kuormittuneet edellisen päivän lajista"); }
-    if(ctx.impact&&j===i-1){ score-=0.5; why.push("päivä ennen lajia"); }
-    if(moved[0]==="P" && dow(j)>=5) { score+=0.5; why.push("viikonloppu"); }
-    score -= Math.abs(j-i)*0.2;
-    out.push({j,score,label:`${fmt(j)}: ${what}`,why});
-  }
-  return out.sort((x,y)=>y.score-x.score).slice(0,3);
-}
-$("peEventBtn").onclick=()=>{ const i=edit.idx, name=$("peEvent").value.trim().slice(0,80)||"Meno"; const was=rawAt(i);
-  edits[isoOfIdx(i)]={code:"L",text:`${name}: ei treeniä.`,note:name,ev:{name,kind:"off"}}; persist();
-  if(was[0]==="L"){ closeEditor(); render(); toast(`Merkitty: ${name}.`); return; }
-  showMoveSuggest(i,was,name); };
-function showMoveSuggest(i,was,name,ctx={}){ $("planEdit").hidden=false; $("planEdit").open=true;
-  const sug=suggestSlots(i,was,ctx);
-  const best=sug.filter(x=>x.score>0);
-  const drop = !isHardRaw(was) && was[0]!=="P";
-  $("peSuggest").hidden=false;
-  $("peSuggest").innerHTML=`<b>Merkitty: ${esc(name)}.</b> Minne ${esc(TYPES[was[0]].l.toLowerCase())} siirretään?
-    <div class="sugs">${(best.length?best:sug).map((x,k)=>`<button class="btn${k===0&&best.length?" primary":""}" data-moveto="${x.j}">${esc(x.label)}${x.why.length?`<small>${esc(x.why.join(", "))}</small>`:k===0&&best.length?`<small>suositus</small>`:""}</button>`).join("")}
-    <button class="btn ghost" data-dropmoved="1">Jätä pois tältä viikolta${drop?"<small>helppo treeni, ei haittaa</small>":"<small>ei suositella</small>"}</button></div>
-    ${sug.length?"":`<p class="tip">Viikossa ei ole sopivaa vapaata päivää. Jätä treeni pois tai harkitse viikon keventämistä.</p>`}`;
-  $("peSuggest").dataset.from=i; $("peSuggest").dataset.was=JSON.stringify(was);
-  render(); $("peSuggest").scrollIntoView({block:"nearest"});
-}
-document.addEventListener("click",e=>{
-  const m=e.target.closest("[data-moveto]"); if(m&&edit){ const j=+m.dataset.moveto, was=JSON.parse($("peSuggest").dataset.was); const keepNote=rawAt(j)[2];
-    edits[isoOfIdx(j)]={code:was[0],text:was[1],note:keepNote}; persist(); closeEditor(); render(); toast(`${TYPES[was[0]].l} siirretty: ${fmt(j)}`); return; }
-  const d=e.target.closest("[data-dropmoved]"); if(d&&edit){ closeEditor(); render(); toast("Treeni jätetty pois. Viikon km-tavoite päivitetty."); }
-});
+$("peMuuta").onclick=()=>{ const i=edit.idx; closeEditor(); openMuuta(i); };
 $("peReset").onclick=()=>{ delete edits[isoOfIdx(edit.idx)]; afterPlanEdit("Alkuperäinen ohjelma palautettu."); };
 let loadOpen=false;
 function weekScaleControls(w,t){
@@ -117,7 +67,7 @@ function swImpact(){ if(sw.mode!=="swap"||!sw.code) return {html:"",key:false};
   else if(sw.moveTo!=null) msg.push(`${TYPES[r[0]].l} siirtyy päivälle ${fmt(sw.moveTo)}.`);
   else msg.push(`Hyvä vaihto kevyelle päivälle.${["UI","PY","JO"].includes(sw.code)?" Lepuuttaa jalkoja.":""}`);
   if(RUN.has(r[0])&&tgt>0){ if(share<0.7){ cls="warn"; msg.push(`Viikon juoksu jäisi noin ${Math.round(runKm)} km:iin (${Math.round(share*100)} % tavoitteesta). Nutsia varten vähintään 70 % kannattaa juosta.`); } else msg.push(`Viikon suunniteltu juoksu vaihdon jälkeen noin ${Math.round(runKm)} km (tavoite ${tgt} km).`); }
-  const sug = key ? suggestSlots(i,r).filter(x=>x.score>-1) : [];
+  const sug = key ? displacedOptions(i,r).map(x=>({j:x.j,label:`${fmt(x.j)}: ${x.what}`,why:x.why})) : [];
   return {html:`<div class="swimp ${cls}">${msg.map(m=>`<p>${m}</p>`).join("")}${sug.length?`<div class="sugs">${sug.map(x=>`<button type="button" class="btn${sw.moveTo===x.j?" primary":""}" data-swto="${x.j}">Siirrä: ${esc(x.label)}${x.why.length?`<small>${esc(x.why.join(", "))}</small>`:""}</button>`).join("")}</div>`:""}</div>`, key};
 }
 function syncSwap(){ if(!sw) return; $("swSports").innerHTML=sportBtns(sw.code);

@@ -28,7 +28,7 @@ function wxRisk(d){ if(!d) return null; const r=[];
   const heat=d.tmax>=27; if(heat) r.push(`hellettä ${Math.round(d.tmax)} °C`); return r.length?{txt:r.join(", "),heat:heat&&r.length===1}:null; }
 function wxBox(s){ const ti=todayIdx(); if(s.idx<ti||s.idx>ti+1||!OUTDOOR(s.code)||isIndoor(s.idx)||s.code==="R") return ""; const l=logs[s.key]; if(l&&l.status&&l.status!=="note") return "";
   const R=wxRisk(wxDay(s.idx)); if(!R) return "";
-  return `<div class="wxwarn"><p>⚠️ ${s.idx===ti?"Tänään":"Huomenna"} ${R.txt}. ${R.heat?"Juokse aamulla tai illalla ja juo enemmän.":"Siirrä, vaihda lajia tai juokse matolla."}</p>${R.heat?"":`<div class="row">${s.idx<BASE.length-1&&!s.moved?`<button class="btn small" data-move="${s.key}">→ Huomiselle</button>`:""}<button class="btn small" data-swap="${s.idx}">⇄ Vaihda laji</button></div>`}</div>`; }
+  return `<div class="wxwarn"><p>⚠️ ${s.idx===ti?"Tänään":"Huomenna"} ${R.txt}. ${R.heat?"Juokse aamulla tai illalla ja juo enemmän.":"Siirrä, vaihda lajia tai juokse matolla."}</p>${R.heat?"":`<div class="row">${!s.moved?`<button class="btn small" data-mvmenu="${s.idx}">⇄ Muuta: siirrä tai vaihda laji</button>`:""}</div>`}</div>`; }
 
 /* Juoksumatto */
 const isIndoor = i => { const w=weekOf(i); return w<=21 && !(w>=8&&w<=10); };

@@ -68,3 +68,12 @@
 .mvday:focus-visible,.mvopt:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .mvprev ul{margin:6px 0 0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:6px}
 .mvprev small{opacity:.75}
+.mvmenu{display:flex; flex-direction:column; gap:10px}
+.mvbig{display:flex; align-items:center; gap:14px; text-align:left; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:inherit; font:inherit; cursor:pointer}
+.mvbig:hover{border-color:var(--accent)}
+.mvbig:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.mvbig .mvic{font-size:24px; line-height:1}
+.mvbig .mvtx{display:flex; flex-direction:column; gap:2px}
+.mvbig small{font-size:14px; color:var(--muted)}
+.wkmuuta{width:100%; margin:4px 0 10px; font-weight:600}
+#mvBody .sports{margin-bottom:6px}

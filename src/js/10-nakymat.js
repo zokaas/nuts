@@ -79,9 +79,9 @@ function sessionBlock(s,first,ti){
   if(logged){ const quick=l.status==="done"&&(l.quick||(l.km==null&&l.min==null));
     return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3>${stateLabel(l)}</div><p class="tip">${esc(text)}</p><div class="iconacts">${ia(`data-open="${s.key}"`,quick?"＋":"✎",quick?"Lisää tiedot":"Muokkaa")}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${prog&&l.status==="done"?ia(`data-gostrength="${prog}"`,"💪",`Lihas ${prog}`):""}${l.status==="done"?ia(`data-undone="${s.key}"`,"↺","Peru"):""}</div></div>`; }
   let acts;
-  if(s.code==="L") acts=`<div class="iconacts">${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${ia(`data-logfree="${s.idx}"`,"＋","Kirjaa liikunta")}</div>`;
-  else if(ti!=null && s.idx>ti) acts=`<div class="iconacts">${ia(`data-open="${s.key}"`,"✎","Avaa")}${canMove?(s.key===isoOfIdx(s.idx)?ia(`data-mvopen="${s.idx}"`,"→","Siirrä"):ia(`data-move="${s.key}"`,"→","Huomiselle")):""}${!s.moved&&s.code!=="R"?ia(`data-swap="${s.idx}"`,"⇄","Vaihda laji"):""}</div>`;
-  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${canMove?(s.key===isoOfIdx(s.idx)?ia(`data-mvopen="${s.idx}"`,"→","Siirrä"):ia(`data-move="${s.key}"`,"→","Huomiselle")):""}${!s.moved&&s.code!=="R"?ia(`data-swap="${s.idx}"`,"⇄","Vaihda laji"):""}${prog?ia(`data-gostrength="${prog}"`,"💪",`Lihas ${prog}`):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
+  if(s.code==="L") acts=`<div class="iconacts">${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${ia(`data-logfree="${s.idx}"`,"＋","Kirjaa liikunta")}${ti!=null&&s.idx>=ti&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):""}</div>`;
+  else if(ti!=null && s.idx>ti) acts=`<div class="iconacts">${ia(`data-open="${s.key}"`,"✎","Avaa")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}</div>`;
+  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${prog?ia(`data-gostrength="${prog}"`,"💪",`Lihas ${prog}`):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
   return `<div class="sess${first?"":" extra"}">${head}
     <div class="today-title"><h2>${TYPES[s.code].l}</h2>${stateLabel(l)}</div>${adaptBox}${editedBox}
     ${wxBox(s)}<p class="target">${esc(text)}</p>${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
@@ -128,7 +128,6 @@ document.addEventListener("click",e=>{
   const ud=e.target.closest("[data-undone]"); if(ud){ undone(ud.dataset.undone); return; }
   const cl=e.target.closest("[data-cal]"); if(cl){ const i=+cl.dataset.cal; selDay=i===T0()?null:i; viewWeek=weekOf(i); keepSel=true; location.hash="#tanaan"; return; }
   const sd=e.target.closest("[data-sel]"); if(sd&&lpFired){ lpFired=false; return; }
-  if(sd&&moveFrom!=null){ const j=+sd.dataset.sel; if(j===moveFrom){ moveFrom=null; render(); toast("Siirto peruttu."); } else if(canSwap(j)) doSwap(moveFrom,j); else toast("Tähän päivään ei voi siirtää."); return; }
   if(sd){ const i=+sd.dataset.sel; selDay = i===T0()?null:i; render(); const h=document.querySelector(".hero"); if(h&&h.getBoundingClientRect().top<0) h.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if(e.target.closest("[data-seltoday]")){ selDay=null; viewWeek=Math.max(FIRST_W,weekOf(T0())); render(); }
 });
@@ -180,12 +179,12 @@ function renderWeek(t){
     const d=new Date(START_UTC+i*864e5), ss=sessionsOn(BASE,logs,ADAPT,i), s0=ss[0], ci=changeInfo(s0);
     strip+=`<button class="sd${i===t?" today":""}${i===sel?" sel":""}${ci?" chg":""}" data-sel="${i}" aria-pressed="${i===sel}" aria-label="${fmt(i)}: ${TYPES[s0.code].l}"><span class="dw">${DOW[dow(i)]}</span><span class="dn num">${d.getUTCDate()}</span><span class="ty ${TYPES[s0.code].c}">${SHORT[s0.code]||""}</span><span class="hics">${habIcons(i)}</span>${i<=t?(dayMark(ss)||`<span class="mark none"></span>`):`<span class="mark none"></span>`}${(ss.length-1+extrasOn(i).length)>0?`<i class="plus">+${ss.length-1+extrasOn(i).length}</i>`:""}</button>`;
   }
-  $("week").innerHTML=`<div class="weekhead"><div><div class="eyebrow">${PHASE(w)}${(w<=21&&!(w>=8&&w<=10))?" · 🏠 sisäkausi":""}</div><h2>Viikko ${wkNo(w)}</h2></div><div class="navbtns"><button data-addev="" aria-label="Lisää meno" title="Lisää meno">＋</button><button data-mvweekopen="${w}" aria-label="Mukauta viikko" title="Mukauta viikko: en ehdi joinain päivinä" ${weekRange(w)[1]<todayIdx()?"disabled":""}>⇆</button><button id="wPrev" aria-label="Edellinen viikko" ${w<=FIRST_W?"disabled":""}>‹</button><button id="wNow" aria-label="Tämä viikko">•</button><button id="wNext" aria-label="Seuraava viikko" ${w>=36?"disabled":""}>›</button></div></div>
+  $("week").innerHTML=`<div class="weekhead"><div><div class="eyebrow">${PHASE(w)}${(w<=21&&!(w>=8&&w<=10))?" · 🏠 sisäkausi":""}</div><h2>Viikko ${wkNo(w)}</h2></div><div class="navbtns"><button id="wPrev" aria-label="Edellinen viikko" ${w<=FIRST_W?"disabled":""}>‹</button><button id="wNow" aria-label="Tämä viikko">•</button><button id="wNext" aria-label="Seuraava viikko" ${w>=36?"disabled":""}>›</button></div></div>${weekRange(w)[1]>=todayIdx()?`<button class="btn ghost wkmuuta" data-mvweekmenu="${w}">⇄ Muuta viikkoa: kiire, laji tai meno</button>`:""}
     <div class="strip" role="group" aria-label="Viikon päivät">${strip}</div>
     ${slimGoal(w,act,tgt)}${weekScaleControls(w,t)}`;
   { const lc=$("week").querySelector("#loadCtl"); if(lc) lc.ontoggle=e=>{ loadOpen=e.target.open; }; }
   $("wPrev").onclick=()=>weekGo(-1); $("wNext").onclick=()=>weekGo(1);
-  if(moveFrom!=null) $("week").querySelectorAll(".sd[data-sel]").forEach(b=>{ const j=+b.dataset.sel; b.classList.toggle("mvfrom",j===moveFrom); b.classList.toggle("mvok",j!==moveFrom&&canSwap(j)); }); $("wNow").onclick=()=>{ viewWeek=weekOf(t); selDay=null; render(); };
+  $("wNow").onclick=()=>{ viewWeek=weekOf(t); selDay=null; render(); };
 }
 let weekListOpen=false, moveFrom=null, lpT=null, lpFired=false, tx=null;
 function weekGo(dw){ const t=T0(), sel=selDay==null?t:selDay; const nw=Math.min(36,Math.max(FIRST_W,viewWeek+dw)); if(nw===viewWeek) return; const off=sel-((viewWeek-1)*7-1); viewWeek=nw; const ns=Math.min(BASE.length-1,Math.max(FIRST,(nw-1)*7-1+off)); selDay= ns===t?null:ns; render(); }
@@ -195,7 +194,7 @@ function doSwap(i,j){ const di=isoOfIdx(i), dj=isoOfIdx(j), prev={[di]:edits[di]
   edits[di]={code:B[0],text:B[1],note:B[2]}; edits[dj]={code:A[0],text:A[1],note:A[2]}; moveFrom=null; persist(); render();
   toast(`Vaihdettu ${fmt(i)} ↔ ${fmt(j)}`,{l:"Peru",fn:()=>{ for(const k in prev){ if(prev[k]) edits[k]=prev[k]; else delete edits[k]; } persist(); render(); }}); }
 (function(){ const W=$("week");
-  W.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx={x:t.clientX,y:t.clientY,strip:!!e.target.closest(".strip")}; const sd=e.target.closest(".sd[data-sel]"); lpFired=false; clearTimeout(lpT); if(sd) lpT=setTimeout(()=>{ lpFired=true; startMove(+sd.dataset.sel); },550); },{passive:true});
+  W.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx={x:t.clientX,y:t.clientY,strip:!!e.target.closest(".strip")}; lpFired=false; },{passive:true});
   W.addEventListener("touchmove",e=>{ if(!tx) return; const t=e.touches[0]; if(Math.abs(t.clientX-tx.x)>10||Math.abs(t.clientY-tx.y)>10) clearTimeout(lpT); },{passive:true});
   W.addEventListener("touchend",e=>{ clearTimeout(lpT); if(!tx) return; const t=e.changedTouches[0], dx=t.clientX-tx.x, dy=t.clientY-tx.y; if(tx.strip&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){ lpFired=true; weekGo(dx<0?1:-1); } tx=null; });
   W.addEventListener("contextmenu",e=>{ if(e.target.closest(".sd")) e.preventDefault(); });

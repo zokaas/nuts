@@ -50,6 +50,7 @@ function bodyCardHTML(ti){ const B=meta.body||{};
     <div class="bform"><div class="field"><label for="bdH">Pituus <small>cm</small></label><input id="bdH" inputmode="decimal" value="${B.h??""}"></div>
     <div class="field"><label for="bdK">Paino nyt <small>kg, aamulla ennen syömistä</small></label><input id="bdK" inputmode="decimal" value="${B.start?B.start.kg:""}"></div>
     <div class="field"><label for="bdG">Tavoitepaino <small>kg, Nutsiin mennessä</small></label><input id="bdG" inputmode="decimal" value="${B.goal??""}"></div>
+    <div class="field"><label for="bdT">Tavoite matkalle <small>kg, valinnainen (${(TRIPS[0]||{}).name||"matka"} ${TRIPS[0]?fmt(idxOfISO(TRIPS[0].from)):""})</small></label><input id="bdT" inputmode="decimal" value="${B.tripGoal??""}"></div>
     <div class="field"><label for="bdA">Ikä <small>energia-arviota varten</small></label><input id="bdA" inputmode="numeric" value="${(meta.hr&&meta.hr.age)||B.age||""}"></div>
     <div class="row"><button class="btn primary small" data-bdsave>Tallenna</button>${bodyReady()?`<button class="btn ghost small" data-bdcancel>Peruuta</button>`:""}</div></div>`;
   const kg=trendKg(ti), pk=planKg(ti), diff=kg-pk, ws=weighIns(ti), last=ws.length?ws[ws.length-1]:null;
@@ -59,7 +60,7 @@ function bodyCardHTML(ti){ const B=meta.body||{};
   const E=energyFor(ti), P=PLATE[(E&&E.kind)||dayType(ti).kind];
   return `<div class="weekhead"><h2>Paino ja ruoka</h2><button class="link" data-bdedit>Muokkaa</button></div>
     <div class="kmbar bd"><div class="lbl"><span><b class="num">${n1(kg)} kg</b> → ${n1(B.goal)} kg</span><span class="pill st-${stt[0]}">${stt[1]}</span></div><div class="track"><div class="fill" style="width:${prog}%"></div></div>
-    <p class="tip">Käyrä nyt ${n1(pk)} kg · BMI ${n1(bmi(kg))}${(()=>{ const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(!t) return ""; const d=idxOfISO(t.from); return ` · 🌴 ${t.name} ${fmt(d)}: ${n1(planKg(d))} kg, ${d-ti} pv`; })()}</p></div>
+    <p class="tip">Käyrä nyt ${n1(pk)} kg · BMI ${n1(bmi(kg))}${(()=>{ const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(!t) return ""; const d=idxOfISO(t.from); return ` · 🌴 ${t.name} ${fmt(d)}: ${B.tripGoal?`tavoite ${n1(B.tripGoal)} kg, käyrä ${n1(planKg(d))} kg`:`${n1(planKg(d))} kg`}, ${d-ti} pv`; })()}</p></div>
     ${needW?`<div class="row bdw"><label for="bdW">⚖️ Punnitus${dow(ti)===0?" (maanantai)":""}</label><input id="bdW" inputmode="decimal" placeholder="kg"><button class="btn small primary" data-bdweigh>Tallenna</button></div>`:""}
     <h3 class="bdh">${E&&E.trip?`Matkalla: ${E.trip.name}`:P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
     <p class="tip">${E?`Proteiini ${E.protein} g · `:""}vettä ${n1(waterL(ti))} l${E&&E.trip?"":` · ${mealShort(ti)}`}</p>
@@ -81,6 +82,7 @@ function weightWarnings(ti){ if(!bodyReady()) return []; const out=[], r=actualR
   if(r!=null&&r>Math.max(MAX_RATE,kg*0.01)) out.push({level:"warn",title:"Paino laskee liian nopeasti",detail:`Noin ${n1(r)} kg viikossa. Syö treenipäivinä enemmän: liian suuri vaje heikentää palautumista, vastustuskykyä ja raudan riittävyyttä.`});
   if(meta.sick&&!meta.sick.to) out.push({level:"info",title:"Sairaana ei vajetta",detail:"Syö ylläpidon verran, kunnes olet terve. Paino ehtii myöhemmin."});
   const ws=weighIns(ti); if(ws.length>=3&&ti-ws[0][0]>=28){ const pk=planKg(ti); if(kg-pk>1.5&&!["Kisaspesifi","Kevennys"].includes(PHASE(weekOf(ti)))) out.push({level:"info",title:"Paino jää käyrästä",detail:`Trendi ${n1(kg)} kg, käyrä ${n1(pk)} kg. Vähennä kevyinä päivinä noin 150 kcal (esim. yksi välipala tai herkku) ja pidä 8000 askelta. Älä kiristä treenipäivinä.`}); }
+  { const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(t&&B.tripGoal&&dow(ti)===0){ const d=idxOfISO(t.from), need=(kg-B.tripGoal)/Math.max(1,(d-ti)/7); if(need>MAX_RATE) out.push({level:"info",title:`${t.name}-tavoite ${n1(B.tripGoal)} kg`,detail:`Vaatisi noin ${n1(need)} kg viikossa, turvallinen vauhti on enintään ${n1(MAX_RATE)}. Älä kiristä vajetta: alkuviikkojen nestehukka voi tuoda osan, loput tulee matkan jälkeen.`}); } }
   if(["Kisaspesifi","Kevennys"].includes(PHASE(weekOf(ti)))&&kg>B.goal+0.3&&dow(ti)===0) out.push({level:"info",title:"Kisajakso: palautuminen ensin",detail:"Nyt vaje on pieni. Jos tavoitepaino ei täyty Nutsiin mennessä, jatka pudotusta kisan jälkeen."});
   return out; }
 
@@ -101,9 +103,9 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-bdedit]")){ bodyEdit=true; renderBodyCard(todayIdx()); return; }
   if(e.target.closest("[data-bdcancel]")){ bodyEdit=false; renderBodyCard(todayIdx()); return; }
   const num=id=>{ const v=parseFloat(($(id).value||"").replace(",",".")); return v>0?v:null; };
-  if(e.target.closest("[data-bdsave]")){ const h=num("bdH"), k=num("bdK"), g=num("bdG"), a=num("bdA");
+  if(e.target.closest("[data-bdsave]")){ const h=num("bdH"), k=num("bdK"), g=num("bdG"), a=num("bdA"), tg=num("bdT");
     if(!h||h<120||h>220||!k||k<35||k>200||!g||g<35||g>=k){ toast("Tarkista pituus, paino ja tavoite (tavoite pienempi kuin paino)."); return; }
-    const B=body(), ti=todayIdx(), iso=isoOfIdx(Math.max(FIRST,ti)); B.h=h; B.goal=g; if(a){ B.age=Math.round(a); meta.hr=meta.hr||{}; if(!meta.hr.age) meta.hr.age=B.age; }
+    const B=body(), ti=todayIdx(), iso=isoOfIdx(Math.max(FIRST,ti)); B.h=h; B.goal=g; if(tg&&tg>g&&tg<k) B.tripGoal=tg; else delete B.tripGoal; if(a){ B.age=Math.round(a); meta.hr=meta.hr||{}; if(!meta.hr.age) meta.hr.age=B.age; }
     if(!B.start||B.start.kg!==k){ B.start={date:iso,kg:k}; B.w[iso]=k; }
     bodyEdit=false; persist(); render(); toast("Lähtötiedot tallennettu."); return; }
   if(e.target.closest("[data-bdweigh]")){ const k=num("bdW"); if(!k||k<35||k>200){ toast("Anna paino kiloina, esim. 74,6."); return; }

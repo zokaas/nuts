@@ -16,7 +16,7 @@ function openEditor(key,pre,mode){
   $("edFuel").value=draft.fuel||""; $("edCarb").value=typeof draft.carbsH==="number"?draft.carbsH:""; draft.gut=draft.gut||null;
   planEditUI(s); $("peSuggest").hidden=true; $("peSuggest").innerHTML="";
   const canMove=train&&!s.moved&&s.idx<BASE.length-1&&(!l||l.status==="moved"||l.status==="skip"||l.status==="note");
-  $("edMove").hidden=!canMove; $("edMove").textContent=l&&l.status==="moved"?"Peru siirto":"Siirrä huomiselle";
+  $("edMove").hidden=!(l&&l.status==="moved"); $("edMove").textContent="Peru siirto"; // siirrot: ⇄ Muuta
   const vo=mode==="vointi"; edMode=mode||null; $("sheetBg").classList.toggle("vmode",vo);
   if(vo){ $("statusRow").hidden=true; $("trainFields").hidden=true; $("shoeField").hidden=true; $("fuelBox").hidden=true; $("planEdit").hidden=true; $("edTitle").textContent="Vointi"; $("edTarget").textContent="Miten voit tänään? Vaikuttaa tuleviin treeneihin."; if(!l) $("edShoe").value=""; }
   { const r=$("edCycRow"); if(r){ const on=!!cyc().on; r.hidden=!on; if(on){ const d=isoOfIdx(edit.idx); const b=$("edCyc"); const sync=()=>{ const v=!!(cyc().days||{})[d]; b.setAttribute("aria-pressed",String(v)); b.textContent=v?"🩸 Kuukautiset merkitty ✓":"🩸 Kuukautiset tänä päivänä"; }; sync(); b.onclick=()=>{ meta.cycle=meta.cycle||{on:true}; const D=meta.cycle.days=meta.cycle.days||{}; if(D[d]) delete D[d]; else D[d]=1; persist(); sync(); }; } } }

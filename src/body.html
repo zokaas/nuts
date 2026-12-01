@@ -280,8 +280,7 @@
       <div class="field"><label for="peType">Treeni</label><select id="peType"></select></div>
       <div class="field"><label for="peText">Tavoite</label><textarea id="peText"></textarea></div>
       <div class="row"><button class="btn" id="peSave">Tallenna muutos</button><button class="btn ghost" id="peReset">Palauta alkuperäinen</button></div>
-      <div class="field" id="peSwapRow"><label for="peSwap">Vaihda treeni toisen päivän kanssa</label><div class="row"><select id="peSwap"></select><button class="btn" id="peSwapBtn">Vaihda päiviä</button></div></div>
-      <div class="field"><label for="peEvent">Meno tälle päivälle (päivä muuttuu lepopäiväksi)</label><div class="row"><input type="text" id="peEvent" placeholder="Esim. juhlat, työmatka"><button class="btn" id="peEventBtn">Merkitse meno</button></div></div>
+      <p class="tip">Siirrot, lajinvaihdot ja kiireiset päivät: <button class="link" type="button" id="peMuuta">⇄ Muuta</button></p>
       <div class="suggest" id="peSuggest" hidden></div>
     </details>
     <p class="err" id="edErr" hidden></p>
@@ -292,7 +291,7 @@
   <div class="sheet">
     <div class="sheet-top"><div class="grab" aria-hidden="true"></div><div class="sheet-title"><div><div class="eyebrow" id="mvEyebrow"></div><h3 id="mvTitle">Siirrä</h3></div><button class="x" id="mvX" aria-label="Sulje">×</button></div></div>
     <div id="mvBody"></div>
-    <div class="sheet-foot"><button class="btn primary" id="mvApply" hidden>Tee muutokset</button><button class="btn ghost" id="mvCancel">Peruuta</button></div>
+    <div class="sheet-foot"><button class="btn primary" id="mvApply" hidden>Tee muutokset</button><button class="btn ghost" id="mvBack" hidden>‹ Takaisin</button><button class="btn ghost" id="mvCancel">Peruuta</button></div>
   </div>
 </div>
 <div class="sheet-bg" id="swBg" role="dialog" aria-modal="true" aria-labelledby="swTitle">
