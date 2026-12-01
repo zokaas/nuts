@@ -53,10 +53,10 @@ const LS_WO="pallas.workout.v1";
 let wo = load(LS_WO, null); // {p, d:{exIdx:[bool]}, started}
 let restT=null, restLeft=0;
 function progForWeek(w){ return w<=16?"A":w<=24?"B":"C"; }
-function progFromText(text,w){ const m=(text||"").match(/lihaskunto\s+([ABCD])\b/i); return m?m[1].toUpperCase():progForWeek(w); }
+function progFromText(text,w){ const m=(text||"").match(/lihaskunto\s+([A-E])\b/i); return m?m[1].toUpperCase():progForWeek(w); }
 let opasProg=null;
 function renderStrength(){
-  const t=T0(); const cur=progForWeek(weekOf(t)); const p = opasProg || (wo&&wo.p) || cur; const P=STRENGTH[p];
+  const t=T0(); const tt=(rawAt(todayIdx())||[])[1]||""; const cur=/lihaskunto\s+[A-E]\b/i.test(tt)?progFromText(tt,weekOf(t)):progForWeek(weekOf(t)); /* ★ = tämän päivän ohjelman paketti */ const p = opasProg || (wo&&wo.p) || cur; const P=STRENGTH[p];
   $("sProgs").innerHTML=Object.keys(STRENGTH).map(k=>`<button data-prog="${k}" aria-pressed="${k===p}">${k} · ${STRENGTH[k].name}${k===cur?" ★":""}</button>`).join("");
   const active = wo && wo.p===p;
   const doneSets = active ? Object.values(wo.d).flat().filter(Boolean).length : 0, allSets=P.ex.reduce((a,e)=>a+e.s,0);
@@ -82,7 +82,7 @@ document.addEventListener("click",e=>{
   const st=e.target.closest("[data-set]"); if(st&&wo){ const [i,k]=st.dataset.set.split(":").map(Number); wo.d[i]=wo.d[i]||[]; wo.d[i][k]=!wo.d[i][k]; saveWo(); const ex=STRENGTH[wo.p].ex[i]; const fin=wo.d[i].filter(Boolean).length>=ex.s; if(wo.d[i][k]) startRest(ex.rest); renderStrength(); if(wo.d[i][k]&&fin){ const n=$("sList").querySelector(".ex.cur"); if(n) setTimeout(()=>n.scrollIntoView({behavior:"smooth",block:"center"}),60); } return; }
   const go=e.target.closest("[data-gostrength]"); if(go){ opasProg=go.dataset.gostrength; location.hash="#opas"; setTimeout(()=>$("strength").scrollIntoView({behavior:"smooth"}),80); }
 });
-$("sStart").onclick=()=>{ const p=opasProg||progForWeek(weekOf(T0())); wo={p,d:{},started:new Date().toISOString()}; saveWo(); renderStrength(); const n=$("sList").querySelector(".ex.cur"); (n||$("sList")).scrollIntoView({behavior:"smooth",block:"center"}); };
+$("sStart").onclick=()=>{ const tt=(rawAt(todayIdx())||[])[1]||""; const p=opasProg||(/lihaskunto\s+[A-E]\b/i.test(tt)?progFromText(tt,weekOf(T0())):progForWeek(weekOf(T0()))); wo={p,d:{},started:new Date().toISOString()}; saveWo(); renderStrength(); const n=$("sList").querySelector(".ex.cur"); (n||$("sList")).scrollIntoView({behavior:"smooth",block:"center"}); };
 $("sCancel").onclick=()=>{ wo=null; saveWo(); clearInterval(restT); $("restBar").hidden=true; renderStrength(); };
 $("restSkip").onclick=()=>{ clearInterval(restT); $("restBar").hidden=true; };
 $("sFinish").onclick=()=>{

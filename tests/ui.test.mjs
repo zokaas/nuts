@@ -368,3 +368,16 @@ test("viikon 0 (23.–29.11.) tiedot tyhjennetään, 30.11. alkaen säilyy", asy
   assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 16);
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test("päivän vaiheet: juoksu + lihaskunto E näkyy kahtena vaiheena, nappi avaa oikean paketin; Tribe-päivänä ei lihaskuntonappia", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-04T08:00:00" });
+  const t = await page.textContent("#today");
+  assert.match(t, /1\s*Juoksumatto tai sisärata: kävely-juoksu 33 min/); assert.match(t, /2\s*Lihaskunto E: Yläkroppa ja keskivartalo/);
+  assert.equal(await page.getAttribute("#today [data-gostrength]", "data-gostrength"), "E");
+  await page.click("#today [data-gostrength]"); await page.waitForTimeout(200);
+  assert.match(await page.textContent("#strength"), /E · Yläkroppa ja keskivartalo/);
+  await ctx.close();
+  const t2 = await open({ date: "2026-12-02T08:00:00" });
+  assert.equal(await t2.page.locator("#today [data-gostrength]").count(), 0);
+  assert.deepEqual(errors, []); assert.deepEqual(t2.errors, []); await t2.ctx.close();
+});

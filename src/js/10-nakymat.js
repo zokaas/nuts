@@ -70,23 +70,34 @@ function sessionBlock(s,first,ti){
   const adaptBox = (s.reason||SCALED[s.idx]) && !s.moved ? changeBlock(s) :
     (adjOff[isoOfIdx(s.idx)]&&first ? `<div class="adapt off"><span>Käytät alkuperäistä ohjelmaa tälle päivälle.</span><button class="link" data-adjon="${isoOfIdx(s.idx)}">Ota mukautus takaisin</button></div>`:"");
   const editedBox = first && edits[isoOfIdx(s.idx)] && !edits[isoOfIdx(s.idx)].ev && !s.reason ? `<div class="adapt off"><span>${edits[isoOfIdx(s.idx)].sw?"⇄ Laji vaihdettu":"✏️ Muokattu"}. Alkuperäinen: ${TYPES[PLAN[s.idx][0]].l}${PLAN[s.idx][1]?`, ${esc(PLAN[s.idx][1])}`:""}</span><button class="link" data-unedit="${isoOfIdx(s.idx)}">Palauta</button></div>` : "";
-  const prog = /lihaskunto|Tribe|Kuntopiiri/i.test(text)&&!(l&&l.strength) ? progFromText(text,weekOf(s.idx)) : null;
+  const prog = /lihaskunto|Kuntopiiri/i.test(text)&&!/hoituu/i.test(text) ? progFromText(text,weekOf(s.idx)) : null; // Tribe-päivänä tunti on itse lihaskunto
   const logged = l&&l.status&&l.status!=="note";
   const canMove = s.code!=="L" && !s.moved && s.idx<BASE.length-1 && !logged;
   const ia=(attrs,ic,lbl)=>`<button class="ia" ${attrs}><span aria-hidden="true">${ic}</span>${lbl}</button>`;
   const head=`${first?"":`<div class="eyebrow">Lisäksi: siirretty eiliseltä</div>`}`;
   if(l&&l.status==="moved") return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3><span class="state">→ Siirretty huomiselle</span></div><p class="tip">${esc(text)}</p><div class="row"><button class="btn small" data-unmove="${s.key}">Peru siirto</button><button class="btn small ghost" data-open="${s.key}" data-mode="vointi">♥ Vointi</button></div></div>`;
   if(logged){ const quick=l.status==="done"&&(l.quick||(l.km==null&&l.min==null));
-    return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3>${stateLabel(l)}</div><p class="tip">${esc(text)}</p><div class="iconacts">${ia(`data-open="${s.key}"`,quick?"＋":"✎",quick?"Lisää tiedot":"Muokkaa")}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${prog&&l.status==="done"?ia(`data-gostrength="${prog}"`,"💪",`Lihas ${prog}`):""}${l.status==="done"?ia(`data-undone="${s.key}"`,"↺","Peru"):""}</div></div>`; }
+    return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3>${stateLabel(l)}</div><p class="tip">${esc(text)}</p><div class="iconacts">${ia(`data-open="${s.key}"`,quick?"＋":"✎",quick?"Lisää tiedot":"Muokkaa")}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${l.status==="done"?ia(`data-undone="${s.key}"`,"↺","Peru"):""}</div></div>`; }
   let acts;
   if(s.code==="L") acts=`<div class="iconacts">${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${ia(`data-logfree="${s.idx}"`,"＋","Kirjaa liikunta")}${ti!=null&&s.idx>=ti&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):""}</div>`;
   else if(ti!=null && s.idx>ti) acts=`<div class="iconacts">${ia(`data-open="${s.key}"`,"✎","Avaa")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}</div>`;
-  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${prog?ia(`data-gostrength="${prog}"`,"💪",`Lihas ${prog}`):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
+  else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
   return `<div class="sess${first?"":" extra"}">${head}
     <div class="today-title"><h2>${TYPES[s.code].l}</h2>${stateLabel(l)}</div>${adaptBox}${editedBox}
-    ${wxBox(s)}<p class="target">${esc(text)}</p>${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
+    ${wxBox(s)}${targetHTML(text,prog,s.code)}${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
     <div class="acts">${acts}</div></div>`;
 }
+/* Päivän sisältö vaiheina (1.12.2026, käyttäjä: epäselvää mitä tehdään ja miten lihaskunto toimii).
+   "… Perään lihaskunto E (25 min)" → 1) juoksu 2) lihaskunto E: nimi, kesto ja nappi liikkeisiin. */
+function targetHTML(text,prog,code){ if(!prog) return `<p class="target">${esc(text)}</p>`;
+  const P=STRENGTH[prog]; const m=text.match(/(?:[.,]?\s*(?:Perään|sitten|\+)\s+|^)lihaskunto\s+[A-E](?:\s*\((\d+)\s*min\))?[^.]*\.?/i);
+  const min=(m&&m[1])||(P&&P.time||"").replace(/\D.*$/,"")||"";
+  const sBtn=`<li class="stp str"><span class="no">💪</span><div><b>Lihaskunto ${prog}: ${esc(P?P.name:"")}</b><small>${min?`${min} min · `:""}${P&&P.ex?`${P.ex.length} liikettä`:""}</small></div><button class="btn small" data-gostrength="${prog}">Avaa liikkeet</button></li>`;
+  if(code==="K"||!m) return `<p class="target">${esc(text)}</p><ol class="steps">${sBtn}</ol>`;
+  const before=text.slice(0,m.index).replace(/[\s,+.]+$/,""), after=text.slice(m.index+m[0].length).replace(/^[\s,.]+/,"").replace(/^sitten\s+/i,"");
+  const first=before?`<li class="stp"><span class="no">1</span><div>${esc(before)}.</div></li>`:"";
+  const rest=after?`<li class="stp"><span class="no">${before?3:2}</span><div>${esc(after.charAt(0).toUpperCase()+after.slice(1))}</div></li>`:"";
+  return `<ol class="steps">${first}${sBtn.replace('<span class="no">💪</span>',`<span class="no">${before?2:1}</span>`)}${rest}</ol><p class="tip">Merkitse koko päivä yhdellä ✓ Tehty -napilla.</p>`; }
 const RACES={B:{idx:()=>bIdx(),get name(){ return bHalf()?"Belgradin puolimaraton":"Belgradin maraton"; },get start(){ return bHalf()?"la 17.4. klo 9.00":"su 18.4. klo 8.00"; },lat:44.8125,lon:20.4612,place:"Belgrad",
     chk:["Numerolappu noudettu expolta","Kengät ja sukat testattu pitkällä lenkillä","Geelit + 1 varalle","Kisa-asu valmiina sään mukaan","Hiertymävoide ja teipit","Aamupala sovittu klo 5","Lähtöalue ja kulku katsottu","Kello ladattu","Palautumisvaatteet ja juoma maaliin"],
     plan:[[7,4,"Kevyet lenkit. Ei uusia kenkiä, ruokia tai treenejä."],[3,1,"Hiilaritankkaus: pasta, riisi, leipä, vähemmän kuitua. Juo tasaisesti."],[1,1,"15 min hölkkä + 3 lyhyttä vetoa. Varusteet esille, numerolappu paitaan, nukkumaan ajoissa."],[0,0,"Herätys 5.00, aamupala klo 5, lähtöalueella 7.30. 5 min juoksu / 1 min kävely alusta asti."]]},
