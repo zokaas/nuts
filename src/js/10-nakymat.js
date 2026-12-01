@@ -207,7 +207,7 @@ function renderCalendar(t){
   // menneet viikot yhteen riviin
   if(cw>FIRST_W){ let km=0, pl=0, dn=0, met=0; for(let w=FIRST_W;w<cw;w++){ const a=weekKm(BASE,logs,w); km+=a; if(TARGET_EFF[w-1]&&a>=TARGET_EFF[w-1]*0.9) met++; }
     for(let i=FIRST;i<(cw-1)*7-1&&i<BASE.length;i++){ const c=sessionsOn(BASE,logs,ADAPT,i)[0].code; if(c==="L") continue; pl++; const l=logs[isoOfIdx(i)]; if(l&&l.status==="done") dn++; }
-    h+=`<button class="calpast" id="calPast" aria-expanded="${calPastOpen}"><span><b>Vk 1–${wkNo(cw-1)}</b> · ${n1(km)} km · ${dn}/${pl} treeniä · tavoite täynnä ${met}/${cw-FIRST_W} viikkona</span><span aria-hidden="true">${calPastOpen?"▴":"▾"}</span></button>`; }
+    h+=`<button class="calpast" id="calPast" aria-expanded="${calPastOpen}"><span><b>Vk ${cw-1>FIRST_W?`1–${wkNo(cw-1)}`:"1"}</b> · ${n1(km)} km · ${dn}/${pl} treeniä · tavoite täynnä ${met}/${cw-FIRST_W} viikkona</span><span aria-hidden="true">${calPastOpen?"▴":"▾"}</span></button>`; }
   for(let w=calPastOpen?FIRST_W:Math.max(cw,FIRST_W);w<=36;w++){
     const a0=(w-1)*7-1, ph=PHASE(w); if(ph!==lastPh){ h+=`<div class="calphase">${esc(ph)}</div>`; lastPh=ph; }
     const act=weekKm(BASE,logs,w), tgt=TARGET_EFF[w-1]; let cells="";
@@ -242,7 +242,7 @@ function renderProfile(t){
   $("profile").innerHTML=s+"</svg>";
 }
 function renderUpcoming(t){ const it=[]; for(let i=t+1;i<=Math.min(BASE.length-1,t+21);i++){ const [c,text,note]=BASE[i]; if(c==="X"||c==="R"||note) it.push(`<li class="clamp" onclick="this.classList.toggle('open')"><time>${fmt(i)}</time><span>${c==="X"||c==="R"?`<b>${TYPES[c].l}:</b> `:""}${esc(note||text)}</span></li>`); }
-  $("upcoming").innerHTML=it.slice(0,4).join("")||`<li><span class="note">Ei erityisiä päiviä lähiviikkoina.</span></li>`; }
+  $("upcoming").innerHTML=it.slice(0,4).join(""); $("upcomingCard").hidden=!it.length; }
 function renderHistory(st){
   let es=entries().filter(e=>e.l.status!=="moved"); const f=hist.filter,q=hist.q.trim().toLowerCase();
   if(f==="run") es=es.filter(e=>RUN.has(e.code)); if(f==="other") es=es.filter(e=>!RUN.has(e.code)&&e.code!=="L");

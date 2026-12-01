@@ -34,7 +34,7 @@
 .mhi{margin:0; padding:10px 12px; border-radius:10px; background:var(--acc-bg); font-size:15px}
 .mhi b{color:var(--accent)}
 .mdelta{font-size:14px; color:var(--muted); margin:0}
-.mdelta .up{color:var(--ok); font-weight:700} .mdelta .dn{color:var(--muted); font-weight:700}
+.mdelta .dup{color:var(--ok); font-weight:700} .mdelta .ddn{color:var(--muted); font-weight:700}
 .mtiles b{font-size:20px; white-space:nowrap}
 .sicklink{align-self:flex-start; margin-top:2px; font-size:14px; color:var(--muted)}
 .sickcard{border:2px solid color-mix(in srgb, var(--crit) 35%, var(--line)); background:color-mix(in srgb, var(--crit) 5%, var(--surface))}

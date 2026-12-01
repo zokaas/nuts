@@ -24,8 +24,8 @@ function monthHigh(S){ const c=[];
   return c[0]||""; }
 function monthHTML(S,{nav=false,compact=false,title=null}={}){ if(!S) return "";
   const P=monthSum(...mPrev(S.y,S.m)); const pct=S.need?Math.round(S.got/S.need*100):null; const hrs=S.min/60;
-  const d=(v,u,f=x=>x)=>v>0?`<span class="up">+${f(v)}${u}</span>`:v<0?`<span class="dn">${f(v)}${u}</span>`:`±0${u}`;
-  const cmp=P&&(P.done||P.km)?`<p class="mdelta">Verrattuna ${KKP[P.m]}: treenejä ${d(S.done-P.done,"")}, juoksua ${d(Math.round((S.km-P.km)*10)/10," km",n1)}${S.open?" (kuukausi kesken)":""}</p>`:"";
+  const d=(v,u,f=x=>x)=>v>0?`<span class="dup">+${f(v)}${u}</span>`:v<0?`<span class="ddn">${f(v)}${u}</span>`:`±0${u}`;
+  const cmp=P&&(P.done||P.km)&&new Date(S.y,S.m,0)-new Date(isoOfIdx(FIRST))>=7*864e5?`<p class="mdelta">Verrattuna ${KKP[P.m]}: treenejä ${d(S.done-P.done,"")}, juoksua ${d(Math.round((S.km-P.km)*10)/10," km",n1)}${S.open?" (kuukausi kesken)":""}</p>`:"";
   const tiles=[[`Treenit`,`${S.done}${S.plan?`/${S.plan}`:""}`],["Juostu",`${n1(S.km)} km`],["Liikuntaa",hrs>=1?`${n1(hrs)} h`:`${Math.round(S.min)} min`],
     S.cont?["Pisin putki",`${S.cont} min`]:["Pisin lenkki",`${n1(S.longKm)} km`], pct!=null?["Tavat",`${pct} %`]:null, S.rhr!=null?["Leposyke ka",`${Math.round(S.rhr)}`]:S.sleep!=null?["Uni ka",`${n1(S.sleep)} h`]:null].filter(Boolean);
   const hi=monthHigh(S);

@@ -8,9 +8,9 @@ let bodyEdit=false;
 function body(){ meta.body=meta.body||{}; meta.body.w=meta.body.w||{}; return meta.body; }
 function bodyReady(){ const B=meta.body||{}; return !!(B.h&&B.goal&&B.start&&B.start.kg); }
 function weighIns(upTo=Infinity){ const W=(meta.body||{}).w||{}; return Object.keys(W).map(k=>[idxOfISO(k),W[k]]).filter(([i,kg])=>i<=upTo&&kg>0).sort((a,b)=>a[0]-b[0]); }
-/* Trendi: viimeisten 14 päivän punnitusten keskiarvo (yksittäinen punnitus heiluu nesteen mukaan). */
+/* Trendi: viikkopunnituksissa viimeisin punnitus, tiheämmissä viimeisten 4 päivän keskiarvo (vähemmän viivettä kuin 14 pv). */
 function trendKg(i){ const ws=weighIns(i); if(!ws.length) return (meta.body&&meta.body.start)?meta.body.start.kg:null; const last=ws[ws.length-1][0];
-  const r=ws.filter(([j])=>j>last-14); return r.reduce((s,[,kg])=>s+kg,0)/r.length; }
+  const r=ws.filter(([j])=>j>last-4); return r.reduce((s,[,kg])=>s+kg,0)/r.length; } // viikkopunnituksissa viimeisin; tiheämmissä 4 pv keskiarvo
 function lossWeight(d){ if(tripOn(d)) return 0; return PHASE_LOSS[PHASE(Math.min(36,Math.max(1,weekOf(d))))]??0; }
 /* Suunniteltu paino päivänä i: aloituksesta tavoitteeseen Nutsin päivään, vaiheiden painoilla. */
 /* Matkatavoite (käyttäjän toive 1.12.2026: sovellus kiristää). Käyrä tähtää matkan lähtöpäivään enintään PUSH_RATE kg/vk,
