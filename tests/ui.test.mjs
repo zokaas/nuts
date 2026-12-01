@@ -384,7 +384,7 @@ test("päivän vaiheet: juoksu + lihaskunto E näkyy kahtena vaiheena, nappi ava
 
 test("todelliset tilanteet: vanhentunut 'eilisen' lause piiloon, Huomiselle lepopäivään vaihtaa paikkaa, jälkikäteen 'Tein muuta' kirjaa tehdyksi", async () => {
   // 1) Maanantain treeni siirretty → tiistain "Lepo eilisen ensimmäisen treenin jälkeen" ei pidä paikkaansa
-  const a = await open({ date: "2026-12-01T08:00:00", logs: { "2026-11-30": { status: "moved", type: "J", movedTo: "2026-12-01" } } });
+  const a = await open({ date: "2026-12-01T08:00:00", logs: { "2026-11-30": { status: "skip", type: "J", flags: [], note: "" } } });
   const t = await a.page.textContent("#today");
   assert.doesNotMatch(t, /eilisen ensimmäisen treenin/); assert.match(t, /huomisella Tribellä/);
   await a.ctx.close();
@@ -402,4 +402,21 @@ test("todelliset tilanteet: vanhentunut 'eilisen' lause piiloon, Huomiselle lepo
   assert.deepEqual(await c.page.evaluate(() => [rawAt(17)[0], logs["2026-12-04"].status, logs["2026-12-04"].min]), ["UI", "done", 40]);
   for (const x of [a, b, c]) assert.deepEqual(x.errors, []);
   await c.ctx.close();
+});
+
+test("skenaariot: pinottu siirto muuttuu paikanvaihdoksi, Tein sittenkin, Strava kuittaa eilisen treenin, tilapilleri vain tälle päivälle", async () => {
+  const a = await open({ date: "2026-12-02T08:00:00", logs: { "2026-11-30": { status: "moved", type: "J", movedTo: "2026-12-01" }, "2026-12-01~m": { status: "skip", type: "J", flags: ["tired"], note: "" } } });
+  const r = await a.page.evaluate(() => [rawAt(13)[0], rawAt(14)[0], logs["2026-12-01"] && logs["2026-12-01"].status, !!logs["2026-12-01~m"], !!logs["2026-11-30"]]);
+  assert.deepEqual(r, ["L", "J", "skip", false, false]);
+  await a.page.evaluate(() => { selDay = 14; render(); });
+  assert.doesNotMatch(await a.page.textContent("#today"), /Lisäksi: siirretty/);
+  assert.ok(await a.page.isHidden("#pill"), "pilleri piiloon toista päivää katsottaessa");
+  await a.page.click("#today [data-quick]");
+  assert.equal(await a.page.evaluate(() => logs["2026-12-01"].status), "done");
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+  const b = await open({ date: "2026-12-05T08:00:00" });
+  const late = await b.page.evaluate(() => { importActivities([{ id: 777, start_date_local: "2026-12-05T07:00:00", sport_type: "Run", type: "Run", distance: 4200, moving_time: 2000 }]); return [logs["2026-12-04"] && logs["2026-12-04"].status, logs["2026-12-04"] && logs["2026-12-04"].doneOn]; });
+  assert.deepEqual(late, ["done", "2026-12-05"]);
+  assert.match(await b.page.evaluate(() => { selDay = 17; render(); return document.getElementById("today").textContent; }), /✓ Tehty la 5\.12\./);
+  assert.deepEqual(b.errors, []); await b.ctx.close();
 });

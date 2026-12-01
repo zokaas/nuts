@@ -68,10 +68,12 @@ function importActivities(acts){
       if(s0){ const prev=logs[s0.key]||{}; logs[s0.key]={...prev, type:prev.type||s0.code, status:prev.status||"note", flags:prev.flags||[], note:prev.note||"", strength:prev.strength||progFromText(s0.text,weekOf(i)), strengthMin:Math.round((a.moving_time||0)/60), strengthStravaId:a.id, updatedAt:new Date().toISOString()}; added++; continue; } }
     let key=null;
     for(const s of sessionsOn(BASE,logs,ADAPT,i)){ const l=logs[s.key]; if(l&&l.stravaId) continue; if(l&&l.status==="done"&&!l.quick) continue; if(CODE_CAT(s.code)===cat || (cat==="run"&&s.code==="JL") || (cat==="gym"&&s.code==="SL") || (cat==="hiit"&&["T","TL","K"].includes(s.code)) || (cat==="pilates"&&["JO","SA"].includes(s.code)) || (cat==="bike"&&s.code==="TL") || s.code==="V"){ key=s.key; break; } }
-    let type;
+    let type, lateFrom=null;
+    /* Tein eilisen treenin tänään: jos päivältä ei löydy sopivaa treeniä, kuittaa 1–2 päivän takainen kirjaamaton samaa lajia oleva treeni (2.12.2026). */
+    if(!key&&cat!=="walk"){ for(let back=1;back<=2&&!key;back++){ const j=i-back; if(j<FIRST) break; for(const s of sessionsOn(BASE,logs,ADAPT,j)){ const l=logs[s.key]; if(l&&(l.stravaId||l.status==="done"||l.status==="moved")) continue; if(CODE_CAT(s.code)===cat||(cat==="run"&&["JL","P","X"].includes(s.code))){ key=s.key; lateFrom=date; break; } } } }
     if(key){ type=sessionByKey(key).code; } else { key=`${date}~s${a.id}`; type=CAT_CODE[cat]; }
     const prev=logs[key]||{};
-    const doc={...prev, ...fields, quick:undefined, type, flags:prev.flags||[], feel:prev.feel??null, note:prev.note||"", shoeId: prev.shoeId ?? ((cat==="run"||cat==="hike")?(meta.defaultShoe||null):null)};
+    const doc={...prev, ...fields, ...(lateFrom?{doneOn:lateFrom,status:"done"}:{}), quick:undefined, type, flags:prev.flags||[], feel:prev.feel??null, note:prev.note||"", shoeId: prev.shoeId ?? ((cat==="run"||cat==="hike")?(meta.defaultShoe||null):null)};
     logs[key]=doc; added++;
   }
   return {added,updated};

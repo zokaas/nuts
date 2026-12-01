@@ -6,7 +6,8 @@
 const STRENGTH_CODES=new Set(["K","SA","T","TL","SL","RF"]);
 function movePrio(r){ const c=r[0]; if(c==="R") return 0; if(c==="P"||c==="X") return 1; if(c==="YM"||c==="PT"||(RUN.has(c)&&hasIntensity(r[1]))) return 2;
   if(RUN.has(c)) return 3; if(STRENGTH_CODES.has(c)) return 4; if(LIGHT.has(c)) return 6; return 5; }
-const isFreeRest=r=>r[0]==="L"&&!r[1];
+/* Lepopäivä, jolle treenin voi siirtää: lepo ilman menoa tai matkaa (ohjeteksti kuten "Kävely käy" ei estä). */
+const isFreeRest=r=>r[0]==="L"&&!/ei treeniä|reissu|matka|lento|juhla|kisa/i.test(r[1]||"");
 const isRunR=r=>RUN.has(r[0])||["P","X","R"].includes(r[0]);
 const tl=c=>(SPLABEL[c]||TYPES[c].l).toLowerCase();
 function movableDay(j){ if(j<todayIdx()||j<FIRST||j>=BASE.length) return false; const l=logs[isoOfIdx(j)]; return !(l&&(l.status==="done"||l.status==="skip")); }
@@ -44,7 +45,7 @@ function snap(days){ const p={}; for(const j of days){ const d=isoOfIdx(j); p[d]
 function restoreEdits(prev){ for(const k in prev){ if(prev[k]) edits[k]=prev[k]; else delete edits[k]; } persist(); render(); toast("Palautettu."); }
 function applyMove(i,j){ const prev=snap([i,j]), di=isoOfIdx(i), dj=isoOfIdx(j), A=rawAt(i), B=rawAt(j);
   edits[dj]={code:A[0],text:A[1],note:A[2]||"",moved:{from:di}};
-  edits[di]= isFreeRest(B) ? {code:"L",text:`Siirretty: ${fmt(j)}.`,note:""} : {code:B[0],text:B[1],note:B[2]||"",moved:{from:dj}};
+  edits[di]= isFreeRest(B) ? {code:"L",text:`Siirretty: ${fmt(j)}.`,note:"",movedTo:dj} : {code:B[0],text:B[1],note:B[2]||"",moved:{from:dj}};
   persist(); closeMove(); render(); toast(`${TYPES[A[0]].l} siirretty: ${fmt(j)}.`,{l:"Peru",fn:()=>restoreEdits(prev)}); }
 /* En ehdi: estetyt päivät → treenit muualle tärkeysjärjestyksessä, vähemmän tärkeät syrjäytyvät tai jäävät pois. */
 function planWeek(w,blocked){ const [a0,z]=weekRange(w), a=Math.max(a0,todayIdx(),FIRST), W=workCopy(a,z), B=new Set(blocked), moves=[], dropped=[], stuck=[];
@@ -90,7 +91,7 @@ function applyDisplaced(j){ const {i,r,prev}=mv, all={...snap([j]),...prev}; edi
 /* ---- Arkki ---- */
 let mv=null;
 function showMv(){ $("mvBg").classList.add("open"); document.body.classList.add("locked"); }
-function openMuuta(i){ mv=i<todayIdx()?{mode:"sport",i,sp:"PA",min:60,done:true}:{mode:"menu",i}; renderMove(); showMv(); } // menneelle päivälle suoraan "Tein jotain muuta"
+function openMuuta(i){ mv=i<todayIdx()?{mode:"sport",i,sp:"PA",min:60,done:true}:{mode:"menu",i}; renderMove(); showMv(); } // mennyt päivä: kortissa jo ✓ Tehty ja ✕ Väliin, tämä on "Tein muuta"
 function openWeekMenu(w){ mv={mode:"weekmenu",w}; renderMove(); showMv(); }
 /* Meno tai laji vei treenipäivän: sama arkki ehdottaa uuden päivän syrjäytetylle treenille. */
 function openDisplaced(i,r,ctx={},label="",prev={}){ mv={mode:"displaced",i,r,ctx,prev,label}; renderMove(); showMv(); }
@@ -171,3 +172,14 @@ $("mvBg").addEventListener("click",e=>{ if(e.target===$("mvBg")) closeMove(); })
 $("mvApply").onclick=()=>{ if(!mv) return;
   if(mv.mode==="sport"){ if(rawAt(mv.i)[0]==="R"){ toast("Kisapäivää ei voi korvata."); return; } applySport(mv.i,mv.sp,Math.max(10,Math.min(600,parseInt($("mvMin").value)||60)),!!($("mvDone")&&$("mvDone").checked)); return; }
   if(mv.mode==="week"&&mv.blocked.size){ const P=planWeek(mv.w,[...mv.blocked]); applyWeekPlan(P,($("mvReason")||{}).value||""); } };
+
+/* Kertaluonteinen siivous (2.12.2026): vanhalla "Huomiselle"-napilla vapaan lepopäivän päälle pinottu treeni muutetaan paikanvaihdoksi,
+   jolloin päivällä on yksi kortti eikä "Lepo + Lisäksi: siirretty eiliseltä". Kirjaukset siirtyvät mukana. */
+function migrateStacked(){ if((meta.mvMig||0)>=1) return; let n=0;
+  for(const k of Object.keys(logs)){ const l=logs[k]; if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!l||l.status!=="moved") continue;
+    const s=idxOfISO(k), t=s+1, dt=isoOfIdx(t); if(t>=BASE.length) continue; const own=logs[dt];
+    if(!isFreeRest(rawAt(t))||(own&&own.status&&own.status!=="note")) continue;
+    const r=rawAt(s), ml=logs[dt+"~m"];
+    edits[dt]={code:r[0],text:r[1],note:"",moved:{from:k}}; edits[k]={code:"L",text:`Siirretty: ${fmt(t)}.`,note:"",movedTo:dt};
+    delete logs[k]; if(ml){ logs[dt]={...(own||{}),...ml,type:r[0]}; delete logs[dt+"~m"]; } n++; }
+  meta.mvMig=1; persist(); if(n){ BASE=buildBase(); ADAPT=buildAdapt(BASE,logs,adjOff,todayIdx()); } }

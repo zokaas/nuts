@@ -1,6 +1,7 @@
 /* ---------- käynnistys: kaikki määritelty, nyt ajetaan ---------- */
 handleStravaReturn();
 applyTheme();
+migrateStacked();
 render();
 loadWeather();
 if(icu().key&&(!icu().last||Date.now()-icu().last>3*3600e3)) setTimeout(()=>icuSync(false),1500);

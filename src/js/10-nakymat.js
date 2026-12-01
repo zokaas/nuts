@@ -7,7 +7,7 @@ function render(){
   document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+r?"page":"false"));
   const st=stats(), bs=badges(st); const ws=computeWarnings(BASE,logs,ADAPT,ti).concat(loadWarnings(ti)).concat(eventWarnings(ti)).concat(cpWarnings(ti)).concat(bloodWarnings()).concat(bloodRecheckWarnings(ti)).concat(weightWarnings(ti)); checkCont30();
   renderCount(ti,st,bs);
-  if(r==="tanaan"){ renderSick(ti); renderPlanWeek(ti); renderMonthCard(); renderHabits(ti); renderBodyCard(ti); renderMaint(); renderRaceWeek(ti); renderStatus(ws); renderToday(t,ti); renderTip(t); renderSummary(ti); renderWeek(t); renderUpcoming(t); }
+  if(r==="tanaan"){ renderSick(ti); renderPlanWeek(ti); renderMonthCard(); renderHabits(ti); renderBodyCard(ti); renderMaint(); renderRaceWeek(ti); renderStatus(selDay==null||selDay===t?ws:[]); $("pill").hidden=!(selDay==null||selDay===t); renderToday(t,ti); renderTip(t); renderSummary(ti); renderWeek(t); renderUpcoming(t); }
   if(r==="historia"){ renderHistory(st); }
   if(r==="asetukset"){ renderTheme(); renderIcu(); renderHabitSettings(); renderStrava(); renderCloud(); renderPush(); renderZones(); renderLoc(); }
   if(r==="analyysi") renderAnalysis(ti,st,t);
@@ -35,7 +35,7 @@ function renderStatus(ws){
 $("pill").onclick=()=>{ const lvl=$("pill").className.includes("st-ok")?"ok":"x"; if(lvl==="ok"){ statusOpen=!statusOpen; render(); } else $("status").scrollIntoView({behavior:"smooth",block:"nearest"}); };
 function vitLabel(l){ const b=[typeof l.rhr==="number"?`♥ ${l.rhr}`:"", typeof l.sleepH==="number"?`😴 ${n1(l.sleepH)} h`:"", typeof l.hrv==="number"?`HRV ${l.hrv}`:""].filter(Boolean); return b.length?`<span class="state vit">${b.join(" · ")}</span>`:""; }
 function stateLabel(l){ if(!l) return ""; const fl=flagsOf(l).filter(f=>f!=="great").map(f=>FLAG_L[f].split(" ")[0]).join("");
-  const base = l.status==="moved"?`<span class="state">→ Siirretty</span>`: l.status==="done"?`<span class="state done">✓ Tehty${typeof l.km==="number"?` · ${n1(l.km)} km`:""}</span>`: l.status==="skip"?`<span class="state skip">Jäi väliin</span>`:vitLabel(l);
+  const base = l.status==="moved"?`<span class="state">→ Siirretty</span>`: l.status==="done"?`<span class="state done">✓ Tehty${l.doneOn?` ${fmt(idxOfISO(l.doneOn))}`:""}${typeof l.km==="number"?` · ${n1(l.km)} km`:""}</span>`: l.status==="skip"?`<span class="state skip">Jäi väliin</span>`:vitLabel(l);
   return base+(l.strength?` <span class="state done">💪 ${l.strength}</span>`:"")+(fl?` <span class="flags">${fl}</span>`:""); }
 
 function changeInfo(s){
@@ -75,7 +75,9 @@ function sessionBlock(s,first,ti){
   const l=logs[s.key]; const text=liveText(s.idx,s.text)||(s.code==="L"?pick(REST_LINES,s.idx):"");
   const adaptBox = (s.reason||SCALED[s.idx]) && !s.moved ? changeBlock(s) :
     (adjOff[isoOfIdx(s.idx)]&&first ? `<div class="adapt off"><span>Käytät alkuperäistä ohjelmaa tälle päivälle.</span><button class="link" data-adjon="${isoOfIdx(s.idx)}">Ota mukautus takaisin</button></div>`:"");
-  const editedBox = first && edits[isoOfIdx(s.idx)] && !edits[isoOfIdx(s.idx)].ev && !s.reason ? `<div class="adapt off"><span>${edits[isoOfIdx(s.idx)].sw?"⇄ Laji vaihdettu":"✏️ Muokattu"}. Alkuperäinen: ${TYPES[PLAN[s.idx][0]].l}${PLAN[s.idx][1]?`, ${esc(PLAN[s.idx][1])}`:""}</span><button class="link" data-unedit="${isoOfIdx(s.idx)}">Palauta</button></div>` : "";
+  const ed0=first?edits[isoOfIdx(s.idx)]:null, mvPair=ed0&&(ed0.moved||ed0.movedTo)?[ed0.moved?ed0.moved.from:isoOfIdx(s.idx),ed0.moved?isoOfIdx(s.idx):ed0.movedTo]:null;
+  const editedBox = mvPair ? `<div class="adapt off"><span>⇄ ${ed0.moved?`Siirretty tänne: ${fmt(idxOfISO(ed0.moved.from))}`:`Treeni siirretty: ${fmt(idxOfISO(ed0.movedTo))}`}</span>${mvPair[1]>=isoOfIdx(todayIdx())||mvPair[0]>=isoOfIdx(todayIdx())?`<button class="link" data-unswap="${mvPair.join("|")}">Peru siirto</button>`:""}</div>` :
+    first && edits[isoOfIdx(s.idx)] && !edits[isoOfIdx(s.idx)].ev && !s.reason ? `<div class="adapt off"><span>${edits[isoOfIdx(s.idx)].sw?"⇄ Laji vaihdettu":"✏️ Muokattu"}. Alkuperäinen: ${TYPES[PLAN[s.idx][0]].l}${PLAN[s.idx][1]?`, ${esc(PLAN[s.idx][1])}`:""}</span><button class="link" data-unedit="${isoOfIdx(s.idx)}">Palauta</button></div>` : "";
   const prog = /lihaskunto|Kuntopiiri/i.test(text)&&!/hoituu/i.test(text) ? progFromText(text,weekOf(s.idx)) : null; // Tribe-päivänä tunti on itse lihaskunto
   const logged = l&&l.status&&l.status!=="note";
   const canMove = s.code!=="L" && !s.moved && s.idx<BASE.length-1 && !logged;
@@ -83,7 +85,7 @@ function sessionBlock(s,first,ti){
   const head=`${first?"":`<div class="eyebrow">Lisäksi: siirretty eiliseltä</div>`}`;
   if(l&&l.status==="moved") return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3><span class="state">→ Siirretty huomiselle</span></div><p class="tip">${esc(text)}</p><div class="row"><button class="btn small" data-unmove="${s.key}">Peru siirto</button><button class="btn small ghost" data-open="${s.key}" data-mode="vointi">♥ Vointi</button></div></div>`;
   if(logged){ const quick=l.status==="done"&&(l.quick||(l.km==null&&l.min==null));
-    return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3>${stateLabel(l)}</div><p class="tip">${esc(text)}</p><div class="iconacts">${ia(`data-open="${s.key}"`,quick?"＋":"✎",quick?"Lisää tiedot":"Muokkaa")}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${l.status==="done"?ia(`data-undone="${s.key}"`,"↺","Peru"):""}</div></div>`; }
+    return `<div class="sess compact">${head}<div class="today-title"><h3>${TYPES[s.code].l}</h3>${stateLabel(l)}</div>${mvPair&&ed0.moved?`<p class="tip">⇄ Siirretty tänne: ${fmt(idxOfISO(ed0.moved.from))}</p>`:""}<p class="tip">${esc(text)}</p><div class="iconacts">${l.status==="skip"?ia(`data-quick="${s.key}"`,"✓","Tein sittenkin"):""}${ia(`data-open="${s.key}"`,quick?"＋":"✎",quick?"Lisää tiedot":"Muokkaa")}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${l.status==="done"?ia(`data-undone="${s.key}"`,"↺","Peru"):""}</div></div>`; }
   let acts;
   if(s.code==="L") acts=`<div class="iconacts">${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}${ia(`data-logfree="${s.idx}"`,"＋","Kirjaa liikunta")}${ti!=null&&s.idx>=ti&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):""}</div>`;
   else if(ti!=null && s.idx>ti) acts=`<div class="iconacts">${ia(`data-open="${s.key}"`,"✎","Avaa")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄","Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}</div>`;
@@ -143,6 +145,7 @@ function moveTomorrow(key){ const s=sessionByKey(key), l=logs[key];
 document.addEventListener("click",e=>{
   const mv=e.target.closest("[data-move]"); if(mv){ moveTomorrow(mv.dataset.move); return; }
   const qk=e.target.closest("[data-quick]"); if(qk){ quickDone(qk.dataset.quick); return; }
+  const us=e.target.closest("[data-unswap]"); if(us){ const [a,b]=us.dataset.unswap.split("|"); const prev={[a]:edits[a],[b]:edits[b]}; delete edits[a]; delete edits[b]; persist(); render(); toast("Siirto peruttu.",{l:"Kumoa",fn:()=>restoreEdits(prev)}); return; }
   const um=e.target.closest("[data-unmove]"); if(um){ unmove(um.dataset.unmove); return; }
   const ud=e.target.closest("[data-undone]"); if(ud){ undone(ud.dataset.undone); return; }
   const cl=e.target.closest("[data-cal]"); if(cl){ const i=+cl.dataset.cal; selDay=i===T0()?null:i; viewWeek=weekOf(i); keepSel=true; location.hash="#tanaan"; return; }
