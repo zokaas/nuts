@@ -124,9 +124,11 @@ test("tavat: aamutavat näkyvät ja kuittaus tallentuu", async () => {
   await ctx.close();
 });
 
-test("kuukausikatsaus näkyy kuun alussa ja piiloutuu", async () => {
-  const { page, ctx } = await open({ date: "2026-12-02T09:00:00", logs: { "2026-11-23": { status: "done", km: 3, min: 32 } } });
-  assert.match(await page.textContent("#monthCard"), /Marraskuu takana/);
+test("kuukausikatsaus näkyy kuun alussa ja piiloutuu; ei katsausta alle viikon ohjelmakuukaudesta", async () => {
+  const m0 = await open({ date: "2026-12-02T09:00:00", logs: { "2026-11-30": { status: "done", km: 3, min: 32 } } });
+  assert.ok(await m0.page.isHidden("#monthCard")); await m0.ctx.close();
+  const { page, ctx } = await open({ date: "2027-01-02T09:00:00", logs: { "2026-12-08": { status: "done", km: 3, min: 32 } } });
+  assert.match(await page.textContent("#monthCard"), /Joulukuu takana/);
   await page.click("[data-monseen]"); assert.ok(await page.isHidden("#monthCard"));
   await ctx.close();
 });
@@ -256,7 +258,7 @@ test("paino ja ruoka: lähtötiedot, vaiheistettu käyrä, punnitus kuittaa tava
   assert.match(await page.textContent("#bodyCard"), /Aseta lähtötiedot/);
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
   const t = await page.textContent("#bodyCard");
-  assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiinia noin 130 g/); assert.match(t, /Vettä tänään noin \d/);
+  assert.match(t, /80 kg\s*→\s*66 kg/); assert.match(t, /Käyrällä/); assert.match(t, /kcal/); assert.match(t, /Proteiini 130 g/); assert.match(t, /Vettä tänään noin \d/);
   const k = await page.evaluate(() => [planKg(idxOfISO("2027-03-14")), planKg(idxOfISO("2027-07-23")), planRate(idxOfISO("2026-12-07")), planRate(idxOfISO("2027-03-29"))]);
   assert.ok(k[0] > 71 && k[0] < 73, k); assert.equal(k[1], 66); assert.ok(k[2] > k[3] * 1.8, "peruskaudella pudotus nopeampi kuin maratonjaksolla");
   assert.ok(await page.evaluate(() => habDone("punnitus", todayIdx())), "aloituspunnitus kuittaa maanantain punnituksen");
@@ -282,7 +284,7 @@ test("Costa Rica -sprintti: 10 000 askelta ja sprinttitavat 4.1. asti, matkalla 
   assert.deepEqual(r, [10000, 10000, true, true, true]);
   assert.match(await page.textContent("#habits"), /10\s000 askelta/);
   await page.fill("#bdH", "170"); await page.fill("#bdK", "80"); await page.fill("#bdG", "66"); await page.fill("#bdA", "34"); await page.click("[data-bdsave]");
-  assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: käyrällä \d+,\d kg/);
+  assert.match(await page.textContent("#bodyCard"), /Costa Rica ti 5\.1\.: \d+,\d kg, \d+ pv/);
   const e = await page.evaluate(() => [energyFor(idxOfISO("2027-01-07")), energyFor(idxOfISO("2026-12-03")), planKg(idxOfISO("2027-01-05")) - planKg(idxOfISO("2027-01-24"))]);
   assert.equal(e[0].def, 0); assert.ok(e[0].trip); assert.equal(e[1].protein, 130); assert.ok(Math.abs(e[2]) < 0.01, "matkalla käyrä ei laske");
   const n = await page.evaluate(() => { const out = []; for (let w = 4; w <= 7; w++) { const a = (w - 1) * 7 - 1; let k = 0; for (let i = a; i <= a + 6; i++) if (/lihaskunto|Tribe|kuntopiiri/i.test(BASE[i][1]) || ["K", "SA", "T"].includes(BASE[i][0])) k++; out.push(k); } return out; });

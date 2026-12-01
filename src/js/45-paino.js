@@ -59,15 +59,19 @@ function bodyCardHTML(ti){ const B=meta.body||{};
   const E=energyFor(ti), P=PLATE[(E&&E.kind)||dayType(ti).kind];
   return `<div class="weekhead"><h2>Paino ja ruoka</h2><button class="link" data-bdedit>Muokkaa</button></div>
     <div class="kmbar bd"><div class="lbl"><span><b class="num">${n1(kg)} kg</b> → ${n1(B.goal)} kg</span><span class="pill st-${stt[0]}">${stt[1]}</span></div><div class="track"><div class="fill" style="width:${prog}%"></div></div>
-    <p class="tip">Käyrän mukaan nyt ${n1(pk)} kg · tällä jaksolla noin ${n1(planRate(ti))} kg/vk · BMI ${n1(bmi(kg))}</p>
-    ${(()=>{ const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(!t) return ""; const d=idxOfISO(t.from); return `<p class="tip">🌴 ${t.name} ${fmt(d)}: käyrällä ${n1(planKg(d))} kg, ${d-ti} päivää.${inSprint(ti)?` Sprintti: ${SPRINT.steps.toLocaleString("fi-FI")} askelta, proteiini ${SPRINT.protein} g, ei alkoholia, lihaskunto 3× viikossa.`:""}</p>`; })()}</div>
+    <p class="tip">Käyrä nyt ${n1(pk)} kg · BMI ${n1(bmi(kg))}${(()=>{ const t=TRIPS.find(t=>idxOfISO(t.from)>ti); if(!t) return ""; const d=idxOfISO(t.from); return ` · 🌴 ${t.name} ${fmt(d)}: ${n1(planKg(d))} kg, ${d-ti} pv`; })()}</p></div>
     ${needW?`<div class="row bdw"><label for="bdW">⚖️ Punnitus${dow(ti)===0?" (maanantai)":""}</label><input id="bdW" inputmode="decimal" placeholder="kg"><button class="btn small primary" data-bdweigh>Tallenna</button></div>`:""}
     <h3 class="bdh">${E&&E.trip?`Matkalla: ${E.trip.name}`:P[0]}${E?` · noin ${E.eat.toLocaleString("fi-FI")} kcal`:""}</h3>
-    <p class="tip">${E&&E.trip?"Ei vajetta matkalla: syö ylläpidon verran, paljon proteiinia, hedelmiä ja vettä. Liiku ja nauti. Paino saa pysyä paikallaan.":P[1]}</p>
-    ${E&&E.trip?"":`<p class="tip">${mealPlan(ti,E)}</p>`}
-    ${E?`<p class="tip">Ylläpito tänään noin ${E.keep.toLocaleString("fi-FI")} kcal${E.def?`, vaje ${E.def} kcal`:", ei vajetta"}. Proteiinia noin ${E.protein} g (4 ateriaa × ${Math.round(E.protein/4/5)*5} g). Arvio on karkea: seuraa trendiä, älä yksittäistä päivää.</p>`:`<p class="tip">Lisää ikä (Muokkaa), niin saat päivän energia-arvion.</p>`}
-    <p class="tip">💧 ${waterTip(ti)}</p>
-    <p class="tip">${IRON_TIP}</p>`; }
+    <p class="tip">${E?`Proteiini ${E.protein} g · `:""}vettä ${n1(waterL(ti))} l${E&&E.trip?"":` · ${mealShort(ti)}`}</p>
+    <details class="fold bdmore"><summary>Ruokaohje</summary>
+      <p class="tip">${E&&E.trip?"Ei vajetta matkalla: syö ylläpidon verran, paljon proteiinia, hedelmiä ja vettä. Liiku ja nauti. Paino saa pysyä paikallaan.":P[1]}</p>
+      ${E&&E.trip?"":`<p class="tip">${mealPlan(ti,E)}</p>`}
+      ${E?`<p class="tip">Ylläpito tänään noin ${E.keep.toLocaleString("fi-FI")} kcal${E.def?`, vaje ${E.def} kcal`:", ei vajetta"}. Tällä jaksolla noin ${n1(planRate(ti))} kg/vk. Arvio on karkea: seuraa trendiä, älä yksittäistä päivää.</p>`:`<p class="tip">Lisää ikä (Muokkaa), niin saat päivän energia-arvion.</p>`}
+      <p class="tip">💧 ${waterTip(ti)}</p>
+      <p class="tip">${IRON_TIP}</p>
+    </details>`; }
+/* Lyhyt ateriarytmi korttiin: aamupalapäivä tai ensimmäinen ateria klo 11. */
+function mealShort(i){ return /Aamupala klo 9/.test(mealPlan(i,null))?"aamupala klo 9":"1. ateria klo 11"; }
 /* Vesi: noin 33 ml/kg + 0,6 l jokaista treenituntia kohti. */
 function waterL(i){ const kg=trendKg(i)||70, mins=dayType(i).mins; return Math.round((kg*0.033+mins/60*0.6)*10)/10; }
 function waterTip(i){ const mins=dayType(i).mins; return `Vettä tänään noin ${n1(waterL(i))} l${mins?` (sisältää noin ${n1(Math.round(mins/60*0.6*10)/10)} l treenin takia)`:""}. Lasi vettä ennen jokaista ateriaa auttaa myös kylläisyyteen. Virtsan väri vaalean keltainen = riittää.`; }

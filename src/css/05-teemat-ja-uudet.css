@@ -52,3 +52,5 @@
 .bodycard .bdh{font-size:16px; margin:12px 0 4px}
 .bodycard .tip+.tip{margin-top:6px}
 .wchart{width:100%; height:auto; display:block}
+.bodycard .bdmore{margin-top:10px}
+.bodycard .bdmore summary{font-size:14px}

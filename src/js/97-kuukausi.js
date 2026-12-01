@@ -38,7 +38,7 @@ let monSel=null;
 function renderMonth(){ const el=$("aMonth"); if(!el) return; const n=new Date(); if(!monSel) monSel=[n.getFullYear(),n.getMonth()];
   const S=monthSum(...monSel); el.hidden=!S; el.innerHTML=`<div class="eyebrow">Kuukausikatsaus</div>`+monthHTML(S,{nav:true}); }
 function renderMonthCard(){ const el=$("monthCard"); if(!el) return; const n=new Date(); const [py,pm]=mPrev(n.getFullYear(),n.getMonth()); const key=`${py}-${pm}`;
-  const show=n.getDate()<=3&&meta.monthSeen!==key; const S=show?monthSum(py,pm):null; el.hidden=!(S&&(S.done||S.plan));
+  const show=n.getDate()<=3&&meta.monthSeen!==key; const S=show?monthSum(py,pm):null; el.hidden=!(S&&(S.done||S.plan))||new Date(py,pm+1,0)-new Date(isoOfIdx(FIRST))<7*864e5; // ei katsausta kuukaudesta, jossa ohjelmaa oli alle viikko
   if(!el.hidden) el.innerHTML=monthHTML(S,{compact:true,title:`${KK[pm]} takana`})+`<div class="row"><button class="btn ghost" data-monseen="${key}">Selvä, piilota</button></div>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mon]"); if(b&&!b.disabled){ monSel=b.dataset.mon.split("-").map(Number); renderMonth(); return; }
   const s=e.target.closest("[data-monseen]"); if(s){ meta.monthSeen=s.dataset.monseen; persist(); renderMonthCard(); } });
