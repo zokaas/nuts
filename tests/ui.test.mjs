@@ -158,7 +158,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 17); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 18); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -365,7 +365,7 @@ test("viikon 0 (23.–29.11.) tiedot tyhjennetään, 30.11. alkaen säilyy", asy
   const m = await meta(page), l = await logs(page);
   assert.equal(l["2026-11-26"], undefined); assert.ok(l["2026-11-30"]);
   assert.equal(m.hab["2026-11-27"], undefined); assert.ok(m.hab["2026-11-30"]);
-  assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 17);
+  assert.deepEqual(Object.keys(m.body.w), ["2026-11-30"]); assert.equal(m.habMig, 18);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -419,4 +419,15 @@ test("skenaariot: pinottu siirto muuttuu paikanvaihdoksi, Tein sittenkin, Strava
   assert.deepEqual(late, ["done", "2026-12-05"]);
   assert.match(await b.page.evaluate(() => { selDay = 17; render(); return document.getElementById("today").textContent; }), /✓ Tehty la 5\.12\./);
   assert.deepEqual(b.errors, []); await b.ctx.close();
+});
+
+test("kasvorutiini 3.12.: ilta ohjein (BHA ma+pe, su riisinaamio), aamurutiini, vanhat kuittaukset säilyvät", async () => {
+  const old = { hr: { age: 35 }, habMig: 17, hab: { "2026-12-01": { kasvot: 1 } }, habits: [{ id: "kasvot", ic: "🧖‍♀️", name: "Kasvot illalla: mieto pesu + kosteusvoide", when: "ilta", sched: [{ from: "2026-11-30", days: "all" }] }] };
+  const { page, errors, ctx } = await open({ date: "2026-12-07T08:00:00", meta: old });
+  const m = await meta(page); const k = m.habits.find(h => h.id === "kasvot");
+  assert.equal(m.habMig, 18); assert.equal(k.name, "Kasvot illalla"); assert.equal(k.sched[0].to, "2026-12-02");
+  assert.match(k.sched[1].dn[0], /BHA/); assert.doesNotMatch(k.sched[1].dn[2], /BHA/); assert.match(k.sched[2].dn[2], /BHA/);
+  assert.match(k.sched[1].dn[6], /riisinaamio/); assert.doesNotMatch(await page.textContent("#habits"), /Siirrä toiselle päivälle[\s\S]*Kasvot|Kasvot aamulla[^→]*→ Siirrä/); assert.ok(m.habits.some(h => h.id === "kasvot_am")); assert.equal(m.hab["2026-12-01"].kasvot, 1);
+  const txt = await page.textContent("#habits"); assert.match(txt, /Kasvot aamulla/); assert.match(txt, /atselaiinihappo/); assert.match(txt, /Anua-vaahto → BHA/);
+  assert.deepEqual(errors, []); await ctx.close();
 });
