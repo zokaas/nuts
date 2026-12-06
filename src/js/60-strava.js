@@ -53,7 +53,7 @@ async function syncStrava(manual){
   }finally{ syncing=false; renderStrava(); }
 }
 function importActivities(acts){
-  let added=0, updated=0; BASE=buildBase(); ADAPT=buildAdapt(BASE,logs,adjOff,todayIdx());
+  let added=0, updated=0; BASE=buildBase(); ADAPT=buildAdapt(BASE,logs,adjOff,todayIdx(),FIRST);
   acts.sort((x,y)=>x.start_date<y.start_date?-1:1);
   for(const a of acts){
     const date=(a.start_date_local||a.start_date||"").slice(0,10); const i=idxOfISO(date); if(!date||i<FIRST) continue;

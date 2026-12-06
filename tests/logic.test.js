@@ -73,7 +73,7 @@ test("planMin: toistot eivät ole kesto, km juoksuun, lihaskunto mukaan; jokaine
   assert.equal(planMin("P", "Pitkä 3–3,5 h polulla."), 195);
   assert.equal(planMin("L", "Kävely käy."), 0);
   const plan = require("../src/plan.json");
-  for (let w = 3; w <= 36; w++) { const a = (w - 1) * 7 - 1; let s = 0; for (let i = Math.max(a, 13); i <= a + 6 && i < plan.length; i++) s += planMin(plan[i][0], plan[i][1]); assert.ok(s >= L.weekMinGoal(w, 13), `viikko ${w - 1}: ${s} min`); }
+  for (let w = 4; w <= 36; w++) { const a = (w - 1) * 7 - 1; let s = 0; for (let i = Math.max(a, 20); i <= a + 6 && i < plan.length; i++) s += planMin(plan[i][0], plan[i][1]); assert.ok(s >= L.weekMinGoal(w, 20), `viikko ${w - 1}: ${s} min`); }
   assert.equal(L.weekMinGoal(2, 9), 140); assert.equal(L.weekMinGoal(3, 9), WEEK_MIN);
 });
 

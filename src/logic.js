@@ -1,6 +1,6 @@
 /* ===== Ohjelmalogiikka: mukautuva ohjelma, varoitukset, analyysi ===== */
 const START_UTC = Date.UTC(2026, 10, 17); // ti 17.11.2026 = indeksi 0
-const TARGET = [0,5,8,20,22,23,27,9,13,12,31,25,36,40,45,33,53,57,61,46,34,56,5,28,44,54,61,40,65,70,44,55,50,43,25,10];
+const TARGET = [0,5,8,12,22,23,27,9,13,12,31,25,36,40,45,33,53,57,61,46,34,56,5,28,44,54,61,40,65,70,44,55,50,43,25,10];
 const RUN = new Set(["J","JL","P","X","R"]);
 const KEY = new Set(["P","X","R"]);
 /* Kevyt lisäliikunta (kävely, jooga): kerryttää viikon 4 h, mutta kirjaamatta jäänyt ei ole "väliin jäänyt treeni". */
@@ -38,7 +38,7 @@ function scaleText(code, text, f, noInt){
   return base + (lk && code!=="P" ? ` Perään lihaskunto ${lk[1].toUpperCase()}.` : "");
 }
 /* Mukautukset: lasketaan päivä kerrallaan, koska väliin jääneet riippuvat aiemmista mukautuksista. */
-function buildAdapt(plan, logs, adjOff, today){
+function buildAdapt(plan, logs, adjOff, today, first){ first=first||0;
   const upto = today + 21;
   const res = {}; // idx -> {code,text,reason,kind}
   const last = Math.min(plan.length-1, upto);
@@ -70,7 +70,7 @@ function buildAdapt(plan, logs, adjOff, today){
       if(lvl===1 && d<=1 && hasIntensity(text)){ res[i]={code, text:scaleText(code,text,1,true), reason:"Lievä kipu: tänään ilman vetoja, seuraa tilannetta", kind:"pain"}; continue; }
     }
     // 3) monta väliin jäänyttä
-    let missed=0; for(let k=Math.max(0,i-7);k<i;k++){ if(isMissed(k)) missed++; }
+    let missed=0; for(let k=Math.max(first,i-7);k<i;k++){ if(isMissed(k)) missed++; }
     if(missed>=3 && RUN.has(code) && i>=today && i<=today+6){ res[i]={code:code==="X"?code:code, text:scaleText(code,text,0.8,hasIntensity(text)), reason:`${missed} treeniä väliin viikon sisällä: maltillinen paluu (80 %)`, kind:"missed"}; continue; }
     // 4) väsymys, uni, stressi, darra, leposyke
     let tired=0; for(let k=Math.max(0,i-2);k<=i;k++) tired+=flagsOf(logAt(k)).filter(f=>TIRED_FLAGS.includes(f)).length;
@@ -98,11 +98,11 @@ function sessionsOn(plan, logs, adapt, i){
   if(i>0){ const pl=logs[isoOfIdx(i-1)]; if(pl && pl.status==="moved"){ const pe=effective(plan,adapt,i-1); out.push({key:isoOfIdx(i)+"~m", idx:i, code:pe.code, text:pe.text, note:"Siirretty edelliseltä päivältä", moved:true}); } }
   return out;
 }
-function computeWarnings(plan, logs, adapt, today){
+function computeWarnings(plan, logs, adapt, today, first){ first=first||0;
   const out=[]; const add=(level,title,detail)=>out.push({level,title,detail});
   if(today<1) return out;
   let missed=0, keyMissed=0;
-  for(let i=Math.max(0,today-7); i<today && i<plan.length; i++){
+  for(let i=Math.max(first,today-7); i<today && i<plan.length; i++){
     for(const s of sessionsOn(plan,logs,adapt,i)){ if(s.code==="L"||LIGHT.has(s.code)) continue; const l=logs[s.key]; const fl=flagsOf(l);
       if(fl.includes("sick")||fl.includes("pain")) continue;
       const m=(l&&l.status==="skip")||((!l||!["done","moved","skip"].includes(l.status)) && i<today-1); if(m){ missed++; if(KEY.has(s.code)) keyMissed++; } }

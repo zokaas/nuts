@@ -119,5 +119,5 @@ document.addEventListener("click",e=>{
     if(!B.start||B.start.kg!==k){ B.start={date:iso,kg:k}; B.w[iso]=k; }
     bodyEdit=false; persist(); render(); toast("Lähtötiedot tallennettu."); return; }
   if(e.target.closest("[data-bdweigh]")){ const k=num("bdW"); if(!k||k<35||k>200){ toast("Anna paino kiloina, esim. 74,6."); return; }
-    const B=body(), iso=isoOfIdx(todayIdx()); B.w[iso]=Math.round(k*10)/10; persist(); render(); toast(`Punnitus ${n1(k)} kg tallennettu.`); return; }
+    const B=body(), iso=isoOfIdx(todayIdx()); B.w[iso]=Math.round(k*10)/10; if(B.start&&B.start.date===iso) B.start.kg=B.w[iso]; /* aloituspäivän punnitus on lähtöpaino */ persist(); render(); toast(`Punnitus ${n1(k)} kg tallennettu.`); return; }
 });

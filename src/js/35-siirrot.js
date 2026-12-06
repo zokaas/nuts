@@ -182,4 +182,4 @@ function migrateStacked(){ if((meta.mvMig||0)>=1) return; let n=0;
     const r=rawAt(s), ml=logs[dt+"~m"];
     edits[dt]={code:r[0],text:r[1],note:"",moved:{from:k}}; edits[k]={code:"L",text:`Siirretty: ${fmt(t)}.`,note:"",movedTo:dt};
     delete logs[k]; if(ml){ logs[dt]={...(own||{}),...ml,type:r[0]}; delete logs[dt+"~m"]; } n++; }
-  meta.mvMig=1; persist(); if(n){ BASE=buildBase(); ADAPT=buildAdapt(BASE,logs,adjOff,todayIdx()); } }
+  meta.mvMig=1; persist(); if(n){ BASE=buildBase(); ADAPT=buildAdapt(BASE,logs,adjOff,todayIdx(),FIRST); } }

@@ -127,7 +127,7 @@ function summaryHTML(S, full){
 function renderSummary(ti){ const d=dow(ti); const el=$("summary"); if(ti<5||ti>=BASE.length||!(d===6||d===0)){ el.hidden=true; return; }
   const w = d===6?weekOf(ti):weekOf(ti)-1; const S=weekSummary(w);
   /* Ei koostetta viikolta, jolla ei ollut yhtään treeniä (esim. ennen ohjelman alkua). */
-  if(!S.planned){ el.hidden=true; return; }
+  if(!S.planned||w<FIRST_W){ el.hidden=true; return; }
   el.hidden=false; el.innerHTML=`<div class="eyebrow">Viikkokooste · viikko ${wkNo(w)}</div>`+summaryHTML(S,true); }
 function renderWeeklyList(ti){ const cw=weekOf(ti); const ws=[]; for(let w=cw-1;w>=Math.max(1,cw-4);w--) if(weekSummary(w).planned) ws.push(w);
   $("aWeeks").innerHTML=ws.length?ws.map(w=>`<details class="wk"><summary>Viikko ${wkNo(w)} · ${PHASE(w)}</summary>${summaryHTML(weekSummary(w),false)}</details>`).join(""):`<p class="note">Ensimmäinen kooste sunnuntaina.</p>`; }

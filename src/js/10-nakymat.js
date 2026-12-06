@@ -2,10 +2,10 @@
 function route(){ const h=(location.hash||"").slice(1); if(h==="kisa") return "opas"; return ["historia","kalenteri","analyysi","opas","merkit","asetukset","ohje"].includes(h)?h:"tanaan"; }
 function render(){
   const ti=todayIdx(), t=T0(); if(viewWeek===null) viewWeek=Math.max(FIRST_W,weekOf(t));
-  sickSync(ti); BASE = buildBase(); ADAPT = buildAdapt(BASE, logs, adjOff, ti);
+  sickSync(ti); BASE = buildBase(); ADAPT = buildAdapt(BASE, logs, adjOff, ti, FIRST);
   const r=route(); document.body.dataset.route=r; $("pageTitle").textContent=TITLES[r]||""; document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==r);
   document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+r?"page":"false"));
-  const st=stats(), bs=badges(st); const ws=computeWarnings(BASE,logs,ADAPT,ti).concat(loadWarnings(ti)).concat(eventWarnings(ti)).concat(cpWarnings(ti)).concat(bloodWarnings()).concat(bloodRecheckWarnings(ti)).concat(weightWarnings(ti)); checkCont30();
+  const st=stats(), bs=badges(st); const ws=computeWarnings(BASE,logs,ADAPT,ti,FIRST).concat(loadWarnings(ti)).concat(eventWarnings(ti)).concat(cpWarnings(ti)).concat(bloodWarnings()).concat(bloodRecheckWarnings(ti)).concat(weightWarnings(ti)); checkCont30();
   renderCount(ti,st,bs);
   if(r==="tanaan"){ renderSick(ti); renderPlanWeek(ti); renderMonthCard(); renderHabits(ti); renderBodyCard(ti); renderMaint(); renderRaceWeek(ti); renderStatus(selDay==null||selDay===t?ws:[]); $("pill").hidden=!(selDay==null||selDay===t); renderToday(t,ti); renderTip(t); renderSummary(ti); renderWeek(t); renderUpcoming(t); }
   if(r==="historia"){ renderHistory(st); }

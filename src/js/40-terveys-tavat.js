@@ -27,7 +27,7 @@ const HABIT_V6=[
 /* Askeltavoite (käyttäjän päätös 23.11.2026, nostettu 29.11.2026): vähintään 10 000 askelta joka päivä. Kuittautuu itsestään, kun Intervals.icu tuo askeleet. */
 const STEP_GOAL=10000;
 /* Costa Rica -sprintti (päätös 1.12.2026): 30.11.–4.1. askeleet 10 000 (12 000 todettiin epärealistiseksi 1.12.), proteiini 130 g, ei alkoholia, lihaskunto 3×/vk (paketti E). Matka 5.–24.1.: ei vajetta. */
-const SPRINT={from:"2026-11-30",to:"2027-01-04",name:"Costa Rica",steps:10000,protein:130};
+const SPRINT={from:"2026-12-07",to:"2027-01-04",name:"Costa Rica",steps:10000,protein:130};
 const TRIPS=[{from:"2027-01-05",to:"2027-01-24",name:"Costa Rica"}];
 const inSprint=i=>i>=idxOfISO(SPRINT.from)&&i<=idxOfISO(SPRINT.to);
 const tripOn=i=>TRIPS.find(t=>i>=idxOfISO(t.from)&&i<=idxOfISO(t.to))||null;
@@ -50,7 +50,7 @@ const HABIT_DEFAULT=[
     {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (13.12. asti)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
   ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10].map(h=>h.id==="kasvot"?KASVOT_ILTA:h).concat([KASVOT_AAMU]);
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=18; persist(); }
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=19; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -83,7 +83,17 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
   /* 18 (3.12.2026): kasvorutiini tarkennettu ohjeineen; vanha "mieto pesu + kosteusvoide" päättyy 2.12., kuittaukset säilyvät (sama id). Lisätty aamurutiini. */
   if((meta.habMig||0)<18){ const k=meta.habits.find(x=>x.id==="kasvot"), nw=JSON.parse(JSON.stringify(KASVOT_ILTA));
     if(k){ const old0=(k.sched||[])[0]; k.name=nw.name; k.sched=(old0&&old0.from<"2026-12-03"?[{from:old0.from,to:"2026-12-02",days:"all"}]:[]).concat(nw.sched.slice(1)); } else meta.habits.push(nw);
-    if(!meta.habits.some(x=>x.id==="kasvot_am")) meta.habits.push(JSON.parse(JSON.stringify(KASVOT_AAMU))); meta.habMig=18; persist(); } return meta.habits.filter(h=>!h.off); }
+    if(!meta.habits.some(x=>x.id==="kasvot_am")) meta.habits.push(JSON.parse(JSON.stringify(KASVOT_AAMU))); meta.habMig=18; persist(); }
+  /* 19 (6.12.2026): haaste alkaa alusta ma 7.12. → kaikki merkinnät pois (kirjaukset, tapojen kuittaukset paitsi tehtävät, muokkaukset ja siirrot,
+     tapojen siirrot, punnitukset, sairastila). Pituus, tavoitteet ja ikä säilyvät; aloituspaino päivittyy 7.12. punnituksesta. */
+  if((meta.habMig||0)<19){ const F=isoOfIdx(FIRST), tasks=new Set(meta.habits.filter(h=>h.task).map(h=>h.id));
+    for(const d of Object.keys(meta.hab||{})){ for(const id of Object.keys(meta.hab[d])) if(!tasks.has(id)) delete meta.hab[d][id]; if(!Object.keys(meta.hab[d]).length) delete meta.hab[d]; }
+    for(const h of meta.habits) if(!h.task&&h.sched) for(const sc of h.sched) if(sc.from&&sc.from<F&&!(sc.to&&sc.to<F)) sc.from=F;
+    for(const k of Object.keys(logs)) delete logs[k];
+    for(const k of Object.keys(edits)) delete edits[k];
+    meta.habMove={};
+    if(meta.body){ meta.body.w={}; if(meta.body.start) meta.body.start.date=F; }
+    meta.sick=null; meta.habMig=19; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;
