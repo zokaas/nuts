@@ -87,3 +87,9 @@
 .steps .stp:not(.str) div{grid-column:2 / span 2}
 .mvdone{display:flex; align-items:center; gap:10px; margin:10px 0 2px; font-weight:600}
 .mvdone input{width:22px; height:22px}
+
+/* Treenin tavoitteet (7.12.2026) */
+.goal{margin:8px 0 4px; padding:8px 12px; border-left:3px solid var(--accent); background:var(--acc-bg); border-radius:0 8px 8px 0; font-size:14px}
+.goal b{display:block; margin-bottom:2px}
+.goal ul{margin:0; padding-left:18px}
+.goal li{margin:2px 0}

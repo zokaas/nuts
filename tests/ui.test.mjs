@@ -451,3 +451,15 @@ test("7.12.: ensimmäinen treeni ja punnitus ti 8.12., tiistain punnitus asettaa
   assert.deepEqual(k, ["2026-12-08", 75.2, false, true]);
   assert.deepEqual([...errors, ...t.errors], []); await t.ctx.close();
 });
+
+test("treenin tavoitteet: jokaisella treenillä 🎯 Tavoite tekstistä johdettuna, lepopäivänä ei", async () => {
+  const { page, errors, ctx } = await open({ date: "2026-12-08T08:00:00" });
+  const g = await page.textContent("#today .goal");
+  assert.match(g, /Juokse 4 × 8 min ilman pysähtymistä/); assert.match(g, /Puhetahti/); assert.match(g, /Lopeta olo hyvänä/);
+  const all = await page.evaluate(() => [20, 22, 23, 24, 25, 26, 28].map(i => [BASE[i][0], goalHTML(BASE[i][0], BASE[i][1], /lihaskunto/i.test(BASE[i][1]) ? progFromText(BASE[i][1], weekOf(i)) : null)]));
+  assert.equal(all[0][1], "", "lepopäivänä ei tavoitetta");
+  for (const [c, h] of all.slice(1)) assert.match(h, /🎯 Tavoite/, c);
+  assert.match(all[3][1], /Juokse 3 × 10 min/); assert.match(all[3][1], /Lihaskunto E: kaikki \d+ liikettä/);
+  assert.match(all[4][1], /Juokse 5 × 8 min/); assert.match(all[6][1], /Kirjaa km ja keskisyke/);
+  assert.deepEqual(errors, []); await ctx.close();
+});

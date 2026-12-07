@@ -92,7 +92,7 @@ function sessionBlock(s,first,ti){
   else acts=`<button class="btn primary big" data-quick="${s.key}">✓ Tehty</button><div class="iconacts">${ia(`data-open="${s.key}" data-pre="skip"`,"✕","Väliin")}${s.key===isoOfIdx(s.idx)&&!s.moved&&s.code!=="R"&&!logged?ia(`data-mvmenu="${s.idx}"`,"⇄",ti!=null&&s.idx<ti?"Tein muuta":"Muuta"):canMove?ia(`data-move="${s.key}"`,"→","Huomiselle"):""}${ia(`data-open="${s.key}" data-mode="vointi"`,"♥","Vointi")}</div>`;
   return `<div class="sess${first?"":" extra"}">${head}
     <div class="today-title"><h2>${TYPES[s.code].l}</h2>${stateLabel(l)}</div>${adaptBox}${editedBox}
-    ${wxBox(s)}${targetHTML(text,prog,s.code)}${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
+    ${wxBox(s)}${targetHTML(text,prog,s.code)}${goalHTML(s.code,text,prog)}${zoneChip(s)}${millChip(s)}${s.note&&!s.moved?`<p class="tip">📌 ${esc(s.note)}</p>`:""}
     <div class="acts">${acts}</div></div>`;
 }
 /* Päivän sisältö vaiheina (1.12.2026, käyttäjä: epäselvää mitä tehdään ja miten lihaskunto toimii).
