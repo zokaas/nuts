@@ -158,7 +158,7 @@ test("hiustenpesu vk 5→: maanantai ketokonatsoli, perjantai methi + mieto, van
     { from: "2026-11-19", to: "2026-12-13", days: { 0: { n: "x" } } }, { from: "2026-12-14", label: "Ylläpito (vk 5→)", days: { 0: { n: "Pesupäivä" }, 4: { n: "Pesupäivä" } }, todo: true }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-18T08:00:00", meta: old });
   const m = await meta(page); const sc = m.habits.find(h => h.id === "pesu").sched[1];
-  assert.equal(m.habMig, 19); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
+  assert.equal(m.habMig, 20); assert.ok(!sc.todo); assert.match(sc.days[4].n, /methi.*mieto/); assert.match(sc.days[0].n, /ketokonatsoli/);
   assert.match(await page.textContent("#habits"), /methi/);
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -366,7 +366,7 @@ test("uusi aloitus 7.12.: kaikki vanhat merkinnät tyhjennetään, tavat alkavat
   const { page, errors, ctx } = await open({ date: "2026-12-07T08:00:00", meta: old, logs: { "2026-11-26": { status: "done", type: "PA", min: 90 }, "2026-11-30": { status: "done", type: "J", min: 36 } } });
   const m = await meta(page), l = await logs(page);
   assert.deepEqual(l, {}); assert.equal(m.hab["2026-11-27"], undefined); assert.equal(m.hab["2026-11-30"], undefined);
-  assert.deepEqual(m.body.w, {}); assert.equal(m.body.start.date, "2026-12-07"); assert.equal(m.habMig, 19);
+  assert.deepEqual(m.body.w, {}); assert.equal(m.body.start.date, "2026-12-07"); assert.equal(m.habMig, 20);
   assert.equal(m.habits.find(h => h.id === "dvit").sched[0].from, "2026-12-07");
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -386,9 +386,9 @@ test("päivän vaiheet: juoksu + lihaskunto E näkyy kahtena vaiheena, nappi ava
 
 test("todelliset tilanteet: vanhentunut 'eilisen' lause piiloon, Huomiselle lepopäivään vaihtaa paikkaa, jälkikäteen 'Tein muuta' kirjaa tehdyksi", async () => {
   // 1) Maanantain treeni siirretty → tiistain "Lepo eilisen ensimmäisen treenin jälkeen" ei pidä paikkaansa
-  const a = await open({ date: "2026-12-08T08:00:00", logs: { "2026-12-07": { status: "skip", type: "J", flags: [], note: "" } } });
+  const a = await open({ date: "2026-12-09T08:00:00", logs: { "2026-12-08": { status: "skip", type: "J", flags: [], note: "" } } });
   const t = await a.page.textContent("#today");
-  assert.doesNotMatch(t, /eilisen ensimmäisen treenin/); assert.match(t, /Kävely käy/);
+  assert.doesNotMatch(t, /Eilen oli ensimmäinen treeni/); assert.match(t, /Hyppyosuudet maltilla/);
   await a.ctx.close();
   // 2) Huomiselle, kun huomenna on vapaa lepopäivä: ei pinota kahta korttia
   const b = await open({ date: "2026-12-07T08:00:00" });
@@ -407,14 +407,14 @@ test("todelliset tilanteet: vanhentunut 'eilisen' lause piiloon, Huomiselle lepo
 });
 
 test("skenaariot: pinottu siirto muuttuu paikanvaihdoksi, Tein sittenkin, Strava kuittaa eilisen treenin, tilapilleri vain tälle päivälle", async () => {
-  const a = await open({ date: "2026-12-09T08:00:00", logs: { "2026-12-07": { status: "moved", type: "J", movedTo: "2026-12-08" }, "2026-12-08~m": { status: "skip", type: "J", flags: ["tired"], note: "" } } });
-  const r = await a.page.evaluate(() => [rawAt(20)[0], rawAt(21)[0], logs["2026-12-08"] && logs["2026-12-08"].status, !!logs["2026-12-08~m"], !!logs["2026-12-07"]]);
-  assert.deepEqual(r, ["L", "J", "skip", false, false]);
-  await a.page.evaluate(() => { selDay = 21; render(); });
+  const a = await open({ date: "2026-12-26T08:00:00", logs: { "2026-12-24": { status: "moved", type: "JL", movedTo: "2026-12-25" }, "2026-12-25~m": { status: "skip", type: "JL", flags: ["tired"], note: "" } } });
+  const r = await a.page.evaluate(() => [rawAt(37)[0], rawAt(38)[0], logs["2026-12-25"] && logs["2026-12-25"].status, !!logs["2026-12-25~m"], !!logs["2026-12-24"]]);
+  assert.deepEqual(r, ["L", "JL", "skip", false, false]);
+  await a.page.evaluate(() => { selDay = 38; render(); });
   assert.doesNotMatch(await a.page.textContent("#today"), /Lisäksi: siirretty/);
   assert.ok(await a.page.isHidden("#pill"), "pilleri piiloon toista päivää katsottaessa");
   await a.page.click("#today [data-quick]");
-  assert.equal(await a.page.evaluate(() => logs["2026-12-08"].status), "done");
+  assert.equal(await a.page.evaluate(() => logs["2026-12-25"].status), "done");
   assert.deepEqual(a.errors, []); await a.ctx.close();
   const b = await open({ date: "2026-12-13T08:00:00" });
   const late = await b.page.evaluate(() => { importActivities([{ id: 777, start_date_local: "2026-12-13T07:00:00", sport_type: "Run", type: "Run", distance: 4200, moving_time: 2000 }]); return [logs["2026-12-12"] && logs["2026-12-12"].status, logs["2026-12-12"] && logs["2026-12-12"].doneOn]; });
@@ -427,9 +427,27 @@ test("kasvorutiini 3.12.: ilta ohjein (BHA ma+pe, su riisinaamio), aamurutiini",
   const old = { hr: { age: 35 }, habMig: 17, hab: { "2026-12-01": { kasvot: 1 } }, habits: [{ id: "kasvot", ic: "🧖‍♀️", name: "Kasvot illalla: mieto pesu + kosteusvoide", when: "ilta", sched: [{ from: "2026-11-30", days: "all" }] }] };
   const { page, errors, ctx } = await open({ date: "2026-12-07T08:00:00", meta: old });
   const m = await meta(page); const k = m.habits.find(h => h.id === "kasvot");
-  assert.equal(m.habMig, 19); assert.equal(k.name, "Kasvot illalla"); assert.equal(k.sched[0].to, "2026-12-02");
+  assert.equal(m.habMig, 20); assert.equal(k.name, "Kasvot illalla"); assert.equal(k.sched[0].to, "2026-12-02");
   assert.match(k.sched[1].dn[0], /BHA/); assert.doesNotMatch(k.sched[1].dn[2], /BHA/); assert.match(k.sched[2].dn[2], /BHA/);
   assert.match(k.sched[1].dn[6], /riisinaamio/); assert.doesNotMatch(await page.textContent("#habits"), /Siirrä toiselle päivälle[\s\S]*Kasvot|Kasvot aamulla[^→]*→ Siirrä/); assert.ok(m.habits.some(h => h.id === "kasvot_am")); assert.equal(m.hab["2026-12-01"], undefined, "uusi aloitus 7.12. tyhjentää vanhat kuittaukset");
   const txt = await page.textContent("#habits"); assert.match(txt, /Kasvot aamulla/); assert.match(txt, /atselaiinihappo/); assert.match(txt, /Anua-vaahto → BHA/);
   assert.deepEqual(errors, []); await ctx.close();
+});
+
+test("7.12.: ensimmäinen treeni ja punnitus ti 8.12., tiistain punnitus asettaa lähtöpainon", async () => {
+  const old = { hr: { age: 35 }, habMig: 19, habits: [{ id: "punnitus", ic: "⚖️", name: "Punnitus ennen aamupalaa", when: "aamu", sched: [{ from: "2026-12-07", days: { 0: { n: "kirjaa" } } }] }], hab: {}, body: { h: 163, start: { date: "2026-12-07", kg: 76.4 }, goal: 57, age: 35, w: {} } };
+  const { page, errors, ctx } = await open({ date: "2026-12-07T08:00:00", meta: old });
+  assert.match(await page.textContent("#today"), /ensimmäinen treeni huomenna/);
+  assert.doesNotMatch(await page.textContent("#habits"), /Punnitus ennen aamupalaa/);
+  const m = await meta(page); assert.equal(m.habMig, 20); assert.equal(m.habMove.punnitus["2026-12-07"], "2026-12-08");
+  await page.evaluate(() => { selDay = 21; render(); });
+  assert.match(await page.textContent("#today"), /kävely-juoksu 36 min/);
+  assert.ok(await page.evaluate(() => habitOn(meta.habits.find(h => h.id === "punnitus"), 21)), "punnitus tiistaina");
+  await ctx.close();
+  const t = await open({ date: "2026-12-08T07:00:00", meta: { ...old, habMig: 20, habMove: { punnitus: { "2026-12-07": "2026-12-08" } } } });
+  assert.match(await t.page.textContent("#habits"), /Punnitus ennen aamupalaa/);
+  await t.page.fill("#bdW", "75,2"); await t.page.click("[data-bdweigh]");
+  const k = await t.page.evaluate(() => [meta.body.start.date, meta.body.start.kg, isFirstWeigh(meta.body, "2026-12-15"), habDone("punnitus", 21)]);
+  assert.deepEqual(k, ["2026-12-08", 75.2, false, true]);
+  assert.deepEqual([...errors, ...t.errors], []); await t.ctx.close();
 });

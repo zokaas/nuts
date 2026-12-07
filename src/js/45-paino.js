@@ -28,6 +28,8 @@ const pushOn=i=>{ const T=tripAnchor(); return !!(T&&i<T.d); };
 function planRate(i){ const B=meta.body; if(!bodyReady()) return 0; const p0=planKg(i), p1=planKg(i+7); return Math.max(0,p0-p1); }
 function bmi(kg){ const h=(meta.body||{}).h; return h&&kg?kg/((h/100)**2):null; }
 /* Toteutunut laskuvauhti kg/vk viimeisten noin 3 viikon punnituksista. */
+/* Ensimmäinen punnitus aloitusviikolla (0–6 pv lähtöpäivästä, ei aiempia punnituksia) asettaa lähtöpainon ja -päivän (päätös 7.12.2026: punnitus ti 8.12.). */
+function isFirstWeigh(B,iso){ const s0=idxOfISO(B.start.date), i=idxOfISO(iso); return i>=s0&&i<=s0+6&&!Object.keys(B.w||{}).some(d=>d!==iso&&d>=B.start.date&&d<iso); }
 function actualRate(i){ const ws=weighIns(i).filter(([j])=>j>i-22); if(ws.length<2) return null; const [a,ka]=ws[0], [b,kb]=ws[ws.length-1]; if(b-a<10) return null; return (ka-kb)/((b-a)/7); }
 
 /* Päivätyyppi ruokaa varten: pitkä tai kova = ei vajetta, treeni = pieni vaje, kevyt/lepo = täysi vaje. */
@@ -119,5 +121,5 @@ document.addEventListener("click",e=>{
     if(!B.start||B.start.kg!==k){ B.start={date:iso,kg:k}; B.w[iso]=k; }
     bodyEdit=false; persist(); render(); toast("Lähtötiedot tallennettu."); return; }
   if(e.target.closest("[data-bdweigh]")){ const k=num("bdW"); if(!k||k<35||k>200){ toast("Anna paino kiloina, esim. 74,6."); return; }
-    const B=body(), iso=isoOfIdx(todayIdx()); B.w[iso]=Math.round(k*10)/10; if(B.start&&B.start.date===iso) B.start.kg=B.w[iso]; /* aloituspäivän punnitus on lähtöpaino */ persist(); render(); toast(`Punnitus ${n1(k)} kg tallennettu.`); return; }
+    const B=body(), iso=isoOfIdx(todayIdx()); B.w[iso]=Math.round(k*10)/10; if(B.start&&isFirstWeigh(B,iso)){ B.start.date=iso; B.start.kg=B.w[iso]; } /* aloitusviikon ensimmäinen punnitus on lähtöpaino */ persist(); render(); toast(`Punnitus ${n1(k)} kg tallennettu.`); return; }
 });

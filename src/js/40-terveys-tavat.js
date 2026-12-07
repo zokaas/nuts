@@ -50,7 +50,7 @@ const HABIT_DEFAULT=[
     {from:"2026-11-16",to:"2026-12-13",label:"Hilseen rauhoitus (13.12. asti)",days:{0:{n:"Pesupäivä: öljy ensin · ketokonatsoli"},2:{n:"Pikapesu, jos hiukset rasvoittuvat · mieto shampoo",opt:true},4:{n:"Pesupäivä + methi-naamio · ketokonatsoli"}}},
     PESU_V5]},
   ...HABIT_V3, ...HABIT_V6, ...HABIT_V8, ...HABIT_V9, ...HABIT_V10].map(h=>h.id==="kasvot"?KASVOT_ILTA:h).concat([KASVOT_AAMU]);
-function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=19; persist(); }
+function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT_DEFAULT)); meta.hab=meta.hab||{}; meta.habMig=20; persist(); }
   if((meta.habMig||0)<2){ meta.habits=meta.habits.filter(h=>h.id!=="letti"&&h.id!=="kampa"); meta.habMig=2; persist(); }
   if((meta.habMig||0)<3){ for(const h of HABIT_V3) if(!meta.habits.some(x=>x.id===h.id)) meta.habits.push(JSON.parse(JSON.stringify(h))); meta.habMig=3; persist(); }
   if((meta.habMig||0)<4){ for(const h of meta.habits){ const s=h.sched&&h.sched[0]; if(!h.task&&s&&s.from&&s.from<"2026-11-19"&&!(meta.hab&&meta.hab["2026-11-18"]&&meta.hab["2026-11-18"][h.id])) s.from="2026-11-19"; } meta.habMig=4; persist(); }
@@ -93,7 +93,10 @@ function habits(){ if(!meta.habits){ meta.habits=JSON.parse(JSON.stringify(HABIT
     for(const k of Object.keys(edits)) delete edits[k];
     meta.habMove={};
     if(meta.body){ meta.body.w={}; if(meta.body.start) meta.body.start.date=F; }
-    meta.sick=null; meta.habMig=19; persist(); } return meta.habits.filter(h=>!h.off); }
+    meta.sick=null; meta.habMig=19; persist(); }
+  /* 20: ensimmäinen treeni ja punnitus siirtyvät ti 8.12. (päätös 7.12.2026). */
+  if((meta.habMig||0)<20){ const w=(meta.body&&meta.body.w)||{}; if(!w["2026-12-07"]&&todayIdx()<=idxOfISO("2026-12-08")){ meta.habMove=meta.habMove||{}; const mv=meta.habMove.punnitus=meta.habMove.punnitus||{}; mv["2026-12-07"]="2026-12-08"; }
+    meta.habMig=20; persist(); } return meta.habits.filter(h=>!h.off); }
 function habitOn(h,i){ if(h.task||!meta.habMove||!meta.habMove[h.id]) return habitOnBase(h,i); const d=isoOfIdx(i), mv=meta.habMove[h.id]; if(mv[d]) return null;
   for(const f in mv) if(mv[f]===d){ const b=habitOnBase(h,idxOfISO(f)); if(b) return {...b,n:(b.n?b.n+" · ":"")+`siirretty ${fmt(idxOfISO(f))}`,moved:f}; } return habitOnBase(h,i); }
 function habitOnBase(h,i){ const d=isoOfIdx(i), w=dow(i); const sc=(h.sched||[]).find(x=>x.from<=d&&(!x.to||d<=x.to)); if(!sc) return null;
